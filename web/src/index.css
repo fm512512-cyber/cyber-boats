@@ -1,0 +1,305 @@
+@import url("https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&family=Oxanium:wght@500;700;800&display=swap");
+@import "tailwindcss";
+
+/* =====================  CY-BOATS THEME: change the colors here  ===================== */
+:root {
+  --bg0: #020809;
+  --bg1: #041a1c;
+  --neon-g: #2dffa8; /* main neon green */
+  --neon-c: #35d8ff; /* cyan */
+  --neon-m: #ff4fd8; /* magenta */
+  --gold: #ffc447; /* GOLD and highlights (amber neon) */
+  --gold-deep: #e08a1a;
+  --ok: #2dffa8;
+  --danger: #ff4b6e;
+  --text: #d6fff1;
+  --text-soft: #78b5a4;
+  --glass-border: rgba(45, 255, 168, 0.34);
+  --font-hud: "Oxanium", "Chakra Petch", system-ui, sans-serif;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  font-family: "Chakra Petch", "Segoe UI", system-ui, sans-serif;
+  color: var(--text);
+  background:
+    radial-gradient(ellipse at 15% 0%, rgba(45, 255, 168, 0.1), transparent 55%),
+    radial-gradient(ellipse at 95% 100%, rgba(53, 216, 255, 0.09), transparent 55%), var(--bg0);
+  background-attachment: fixed;
+  overflow-x: hidden;
+}
+
+.code-rain {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0.15;
+}
+
+/* scrollbars */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(45, 255, 168, 0.45) transparent;
+}
+
+/* ---------- neon helpers ---------- */
+.neon-svg {
+  overflow: visible;
+  filter: drop-shadow(0 0 2px currentColor) drop-shadow(0 0 7px currentColor);
+}
+.title {
+  font-family: var(--font-hud);
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: #d9fff3;
+  text-shadow:
+    0 0 4px var(--neon-g),
+    0 0 14px var(--neon-g),
+    0 0 36px rgba(45, 255, 168, 0.55);
+}
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-hud);
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  font-size: 1rem;
+  color: #d9fff3;
+  text-shadow:
+    0 0 4px var(--neon-g),
+    0 0 14px var(--neon-g);
+}
+.flicker {
+  animation: flicker 6s infinite;
+}
+@keyframes flicker {
+  0%, 18%, 22%, 62%, 64%, 100% { opacity: 1; }
+  20%, 63% { opacity: 0.55; }
+}
+
+/* ---------- HUD panel: thin neon frame with corner brackets ---------- */
+.glass {
+  position: relative;
+  background: linear-gradient(180deg, rgba(4, 28, 30, 0.84), rgba(2, 14, 16, 0.9));
+  border: 1px solid rgba(45, 255, 168, 0.22);
+  border-radius: 2px;
+  box-shadow:
+    inset 0 0 40px rgba(45, 255, 168, 0.05),
+    0 0 22px rgba(45, 255, 168, 0.08);
+  backdrop-filter: blur(5px);
+}
+.glass::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  pointer-events: none;
+  background:
+    linear-gradient(var(--neon-g), var(--neon-g)) top left / 22px 2px no-repeat,
+    linear-gradient(var(--neon-g), var(--neon-g)) top left / 2px 22px no-repeat,
+    linear-gradient(var(--neon-g), var(--neon-g)) top right / 22px 2px no-repeat,
+    linear-gradient(var(--neon-g), var(--neon-g)) top right / 2px 22px no-repeat,
+    linear-gradient(var(--neon-g), var(--neon-g)) bottom left / 22px 2px no-repeat,
+    linear-gradient(var(--neon-g), var(--neon-g)) bottom left / 2px 22px no-repeat,
+    linear-gradient(var(--neon-g), var(--neon-g)) bottom right / 22px 2px no-repeat,
+    linear-gradient(var(--neon-g), var(--neon-g)) bottom right / 2px 22px no-repeat;
+  filter: drop-shadow(0 0 4px var(--neon-g));
+}
+
+/* ---------- Buttons and tags ---------- */
+.btn {
+  position: relative;
+  cursor: pointer;
+  padding: 12px 26px;
+  border: 1px solid var(--neon-g);
+  border-radius: 2px;
+  font-family: var(--font-hud);
+  font-size: 0.95rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--neon-g);
+  background: linear-gradient(180deg, rgba(45, 255, 168, 0.22), rgba(45, 255, 168, 0.05));
+  text-shadow: 0 0 8px rgba(45, 255, 168, 0.8);
+  box-shadow:
+    0 0 14px rgba(45, 255, 168, 0.35),
+    inset 0 0 14px rgba(45, 255, 168, 0.14);
+  transition:
+    transform 0.12s ease,
+    box-shadow 0.15s ease,
+    background 0.15s ease,
+    color 0.15s ease;
+}
+.btn:hover:not(:disabled) {
+  background: var(--neon-g);
+  color: #021410;
+  text-shadow: none;
+  box-shadow:
+    0 0 26px rgba(45, 255, 168, 0.75),
+    inset 0 0 8px rgba(255, 255, 255, 0.4);
+}
+.btn:active:not(:disabled) {
+  transform: translateY(1px);
+}
+.btn:disabled {
+  opacity: 0.45;
+  cursor: wait;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 12px;
+  border-radius: 2px;
+  background: rgba(2, 18, 18, 0.72);
+  border: 1px solid rgba(45, 255, 168, 0.34);
+  color: var(--text);
+  font-size: 0.85rem;
+  box-shadow: inset 0 0 10px rgba(45, 255, 168, 0.06);
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s;
+}
+button.chip:hover:not(:disabled),
+.chip.cursor-pointer:hover {
+  border-color: var(--neon-g);
+  box-shadow:
+    0 0 12px rgba(45, 255, 168, 0.4),
+    inset 0 0 10px rgba(45, 255, 168, 0.12);
+}
+.dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--neon-g);
+  box-shadow: 0 0 10px var(--neon-g);
+}
+.notice {
+  border: 1px solid rgba(255, 196, 71, 0.55);
+  background: rgba(40, 28, 0, 0.35);
+  color: #ffe2a0;
+  padding: 10px 14px;
+  font-size: 0.82rem;
+  line-height: 1.35;
+  box-shadow: 0 0 14px rgba(255, 196, 71, 0.12);
+}
+
+.bob {
+  animation: bob 3.6s ease-in-out infinite;
+}
+@keyframes bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-5px); }
+}
+
+/* ---------- Game page layout: board 2/3 on top, current step 1/3 below ---------- */
+.game-layout { display: flex; flex-direction: column; gap: 10px; height: calc(100vh - 88px); min-height: 600px; }
+.game-top { position: relative; flex: 2; min-height: 300px; display: flex; gap: 10px; }
+.game-bottom { flex: 1; min-height: 270px; overflow: auto; padding: 14px 22px; }
+
+/* ---------- Race board ---------- */
+.board { flex: 1; min-width: 0; display: flex; gap: 10px; padding: 10px; }
+.board-labels { width: 200px; flex-shrink: 0; display: flex; flex-direction: column; }
+.board-corner { height: 26px; }
+.lane-label {
+  flex: 1; min-height: 0; display: flex; align-items: center; gap: 10px; padding: 4px 10px;
+  border-left: 3px solid; background: linear-gradient(90deg, rgba(45, 255, 168, 0.07), transparent);
+}
+.board-track {
+  position: relative; flex: 1; min-width: 0; display: grid; overflow: hidden;
+  background: linear-gradient(180deg, #021113, #031a1d 60%, #021113);
+  border: 1px solid rgba(45, 255, 168, 0.25);
+  box-shadow: inset 0 0 50px rgba(0, 0, 0, 0.6);
+}
+.col { position: relative; z-index: 1; display: flex; flex-direction: column; }
+.col-head {
+  height: 26px; display: flex; align-items: center; padding-left: 6px; font-size: 0.68rem; letter-spacing: 0.08em;
+  color: var(--neon-g); text-shadow: 0 0 6px rgba(45, 255, 168, 0.7); white-space: nowrap; overflow: visible;
+}
+.col-body { flex: 1; }
+.col-start .col-body { background: linear-gradient(90deg, rgba(45, 255, 168, 0.16), transparent); }
+.col-finish .col-body {
+  background:
+    repeating-conic-gradient(rgba(45, 255, 168, 0.95) 0% 25%, rgba(0, 12, 10, 0.95) 0% 50%) 50% / 14px 14px;
+  box-shadow: 0 0 22px rgba(45, 255, 168, 0.6);
+}
+.col-finish .col-head { color: #021410; background: var(--neon-g); justify-content: center; padding: 0; font-weight: 700; }
+.boat-layer { position: absolute; left: 0; right: 0; top: 26px; bottom: 0; z-index: 2; display: flex; flex-direction: column; pointer-events: none; }
+.boat-row { flex: 1; position: relative; }
+.boat { position: absolute; top: 0; bottom: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; transition: left 1.6s cubic-bezier(0.3, 0.9, 0.3, 1); }
+.boat-icon { position: relative; z-index: 1; animation: bob 3.2s ease-in-out infinite; }
+.boat-wake { position: absolute; right: 50%; top: 50%; width: 140%; height: 2px; margin-top: -3px; opacity: 0.8; filter: blur(0.6px); }
+.boat-meters { position: relative; z-index: 1; font-size: 0.6rem; font-weight: 700; color: #fff; text-shadow: 0 0 6px var(--neon-g); white-space: nowrap; }
+.medal { position: absolute; top: 2px; right: -4px; z-index: 2; }
+
+/* ocean: a few luminous lines flowing slowly */
+.ocean { position: absolute; inset: 0; z-index: 0; overflow: hidden; }
+.ocean::after {
+  content: ""; position: absolute; inset: 0;
+  background: radial-gradient(ellipse at 50% 60%, rgba(53, 216, 255, 0.07), transparent 65%);
+}
+.ocean-line { position: absolute; left: 0; width: 200%; height: 60%; filter: drop-shadow(0 0 5px rgba(45, 255, 168, 0.7)); }
+.ocean-a { top: 0; animation: drift 46s linear infinite; }
+.ocean-b { top: 14%; animation: drift 70s linear infinite reverse; }
+.ocean-c { top: 34%; animation: drift 58s linear infinite; }
+.ocean-d { top: 52%; animation: drift 84s linear infinite reverse; }
+@keyframes drift { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+
+/* ---------- Timeline (right column) ---------- */
+.timeline { width: 170px; flex-shrink: 0; padding: 14px 14px; display: flex; flex-direction: column; overflow: hidden; }
+.tl-node { flex: 1; min-height: 0; position: relative; display: flex; align-items: center; gap: 10px; }
+.tl-node::before { content: ""; position: absolute; left: 8px; top: -50%; bottom: 50%; width: 2px; background: rgba(45, 255, 168, 0.2); }
+.tl-node:first-child::before { display: none; }
+.tl-dot { width: 9px; height: 9px; margin-left: 4px; border-radius: 50%; background: rgba(45, 255, 168, 0.25); z-index: 1; flex-shrink: 0; }
+.tl-step .tl-dot { width: 15px; height: 15px; margin-left: 1px; border-radius: 2px; transform: rotate(45deg); }
+.tl-label { font-size: 0.72rem; color: var(--text-soft); line-height: 1.15; }
+.tl-step .tl-label { font-size: 0.82rem; font-weight: 700; color: var(--text); font-family: var(--font-hud); letter-spacing: 0.04em; }
+.tl-done::before { background: var(--neon-g); box-shadow: 0 0 6px var(--neon-g); }
+.tl-done .tl-dot { background: var(--neon-g); box-shadow: 0 0 8px var(--neon-g); }
+.tl-active .tl-dot { background: var(--gold); box-shadow: 0 0 0 4px rgba(255, 196, 71, 0.25), 0 0 14px var(--gold); animation: pulse 1.4s ease-in-out infinite; }
+.tl-active .tl-label { color: var(--gold); text-shadow: 0 0 8px rgba(255, 196, 71, 0.7); }
+@keyframes pulse { 50% { box-shadow: 0 0 0 7px rgba(255, 196, 71, 0.1), 0 0 22px var(--gold); } }
+
+/* ---------- Start countdown ---------- */
+.countdown-overlay {
+  position: absolute; inset: 0; z-index: 5; display: flex; flex-direction: column; align-items: center;
+  justify-content: center; gap: 6px; background: rgba(2, 8, 9, 0.7); backdrop-filter: blur(3px);
+}
+.countdown-num {
+  font-family: var(--font-hud); font-size: clamp(5rem, 14vw, 9rem); font-weight: 800; line-height: 1; color: #d9fff3;
+  text-shadow: 0 0 8px var(--neon-g), 0 0 30px var(--neon-g), 0 0 70px rgba(45, 255, 168, 0.6);
+}
+
+/* ---------- Pop-up window (How to play) ---------- */
+.modal-backdrop {
+  position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center;
+  padding: 16px; background: rgba(1, 6, 7, 0.78); backdrop-filter: blur(6px);
+}
+.modal { width: 100%; max-width: 820px; max-height: 88vh; overflow: auto; padding: 30px; }
+
+/* ocean details: drifting data streams and light streaks (subtle) */
+.ocean-data {
+  position: absolute; left: 0; display: flex; width: max-content; white-space: nowrap;
+  font-size: 10px; letter-spacing: 0.22em; font-family: "Chakra Petch", monospace;
+  text-shadow: 0 0 6px currentColor; animation: drift 120s linear infinite;
+}
+.ocean-data span { padding-right: 5em; }
+.ocean-streak {
+  position: absolute; left: -200px; height: 1px; opacity: 0;
+  background: linear-gradient(90deg, transparent, rgba(53, 216, 255, 0.9), transparent);
+  filter: drop-shadow(0 0 4px #35d8ff); animation: streak 10s ease-in-out infinite;
+}
+@keyframes streak {
+  0% { transform: translateX(0); opacity: 0; }
+  12% { opacity: 0.55; }
+  88% { opacity: 0.35; }
+  100% { transform: translateX(1900px); opacity: 0; }
+}
