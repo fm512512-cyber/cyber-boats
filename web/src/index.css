@@ -200,13 +200,19 @@ button.chip:hover:not(:disabled),
   50% { transform: translateY(-5px); }
 }
 
-/* ---------- Game page layout: board 2/3 on top, current step 1/3 below ---------- */
-.game-layout { display: flex; flex-direction: column; gap: 10px; height: calc(100vh - 88px); min-height: 600px; }
-.game-top { position: relative; flex: 2; min-height: 300px; display: flex; gap: 10px; }
-.game-bottom { flex: 1; min-height: 270px; overflow: auto; padding: 14px 22px; }
+/* ---------- Game page layout: current step 1/3 on top, board 2/3 below ---------- */
+/* --board-tilt: 2.5D view of the board (0deg = flat view from above). */
+.game-layout { --board-tilt: 16deg; display: flex; flex-direction: column; gap: 10px; height: calc(100vh - 88px); min-height: 600px; }
+.game-panel { flex: 1; min-height: 250px; display: flex; gap: 16px; padding: 14px 16px 14px 22px; overflow: hidden; }
+.game-panel-main { flex: 1; min-width: 0; overflow: auto; }
+.game-board { position: relative; flex: 2; min-height: 300px; display: flex; gap: 10px; perspective: 1400px; perspective-origin: 50% 0%; }
 
 /* ---------- Race board ---------- */
-.board { flex: 1; min-width: 0; display: flex; gap: 10px; padding: 10px; }
+.board {
+  flex: 1; min-width: 0; display: flex; gap: 10px; padding: 10px;
+  transform: rotateX(var(--board-tilt)); transform-origin: 50% 100%;
+  box-shadow: 0 30px 50px -20px rgba(0, 0, 0, 0.8), 0 0 40px rgba(45, 255, 168, 0.08);
+}
 .board-labels { width: 200px; flex-shrink: 0; display: flex; flex-direction: column; }
 .board-corner { height: 26px; }
 .lane-label {
@@ -215,7 +221,9 @@ button.chip:hover:not(:disabled),
 }
 .board-track {
   position: relative; flex: 1; min-width: 0; display: grid; overflow: hidden;
-  background: linear-gradient(180deg, #021113, #031a1d 60%, #021113);
+  background:
+    radial-gradient(ellipse at 50% 120%, rgba(53, 216, 255, 0.14), transparent 60%),
+    linear-gradient(180deg, #010b0d, #03191c 55%, #042326);
   border: 1px solid rgba(45, 255, 168, 0.25);
   box-shadow: inset 0 0 50px rgba(0, 0, 0, 0.6);
 }
@@ -234,23 +242,45 @@ button.chip:hover:not(:disabled),
 .col-finish .col-head { color: #021410; background: var(--neon-g); justify-content: center; padding: 0; font-weight: 700; }
 .boat-layer { position: absolute; left: 0; right: 0; top: 26px; bottom: 0; z-index: 2; display: flex; flex-direction: column; pointer-events: none; }
 .boat-row { flex: 1; position: relative; }
+/* lane separators: a dotted line of small buoys */
+.boat-row + .boat-row::before {
+  content: ""; position: absolute; left: 0; right: 0; top: 0; height: 2px; opacity: 0.55;
+  background: radial-gradient(circle, rgba(255, 196, 71, 0.9) 0 1.4px, transparent 1.8px) 0 50% / 22px 2px repeat-x;
+  filter: drop-shadow(0 0 3px rgba(255, 196, 71, 0.8));
+}
 .boat { position: absolute; top: 0; bottom: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; transition: left 1.6s cubic-bezier(0.3, 0.9, 0.3, 1); }
-.boat-icon { position: relative; z-index: 1; animation: bob 3.2s ease-in-out infinite; }
+.boat-icon { position: relative; z-index: 1; animation: bob 3.2s ease-in-out infinite; filter: drop-shadow(0 6px 4px rgba(0, 0, 0, 0.65)); }
 .boat-wake { position: absolute; right: 50%; top: 50%; width: 140%; height: 2px; margin-top: -3px; opacity: 0.8; filter: blur(0.6px); }
 .boat-meters { position: relative; z-index: 1; font-size: 0.6rem; font-weight: 700; color: #fff; text-shadow: 0 0 6px var(--neon-g); white-space: nowrap; }
 .medal { position: absolute; top: 2px; right: -4px; z-index: 2; }
 
-/* ocean: a few luminous lines flowing slowly */
+/* ocean: soft light, glints, current dashes (no wave lines) */
 .ocean { position: absolute; inset: 0; z-index: 0; overflow: hidden; }
 .ocean::after {
   content: ""; position: absolute; inset: 0;
   background: radial-gradient(ellipse at 50% 60%, rgba(53, 216, 255, 0.07), transparent 65%);
 }
-.ocean-line { position: absolute; left: 0; width: 200%; height: 60%; filter: drop-shadow(0 0 5px rgba(45, 255, 168, 0.7)); }
-.ocean-a { top: 0; animation: drift 46s linear infinite; }
-.ocean-b { top: 14%; animation: drift 70s linear infinite reverse; }
-.ocean-c { top: 34%; animation: drift 58s linear infinite; }
-.ocean-d { top: 52%; animation: drift 84s linear infinite reverse; }
+.ocean-caustics {
+  position: absolute; inset: -20%; opacity: 0.35;
+  background:
+    radial-gradient(ellipse 18% 9% at 20% 30%, rgba(45, 255, 168, 0.12), transparent 70%),
+    radial-gradient(ellipse 22% 10% at 70% 60%, rgba(53, 216, 255, 0.12), transparent 70%),
+    radial-gradient(ellipse 16% 8% at 45% 85%, rgba(45, 255, 168, 0.1), transparent 70%);
+  animation: caustics 24s ease-in-out infinite alternate;
+}
+@keyframes caustics { from { transform: translate(0, 0) scale(1); } to { transform: translate(6%, -4%) scale(1.08); } }
+.ocean-glint {
+  position: absolute; border-radius: 50%; background: #d9fff3; opacity: 0;
+  box-shadow: 0 0 6px 1px rgba(45, 255, 168, 0.9); animation: glint 4s ease-in-out infinite;
+}
+.ocean-glint.glint-c { box-shadow: 0 0 6px 1px rgba(53, 216, 255, 0.9); }
+@keyframes glint { 0%, 100% { opacity: 0; transform: scale(0.4); } 45% { opacity: 0.9; transform: scale(1); } 60% { opacity: 0.2; } }
+.ocean-current {
+  position: absolute; left: 100%; height: 1px; border-radius: 1px;
+  background: linear-gradient(90deg, transparent, rgba(53, 216, 255, 0.85), rgba(45, 255, 168, 0.4), transparent);
+  animation: current 20s linear infinite;
+}
+@keyframes current { from { transform: translateX(0); } to { transform: translateX(-2400px); } }
 @keyframes drift { from { transform: translateX(0); } to { transform: translateX(-50%); } }
 
 /* ---------- Timeline (right column) ---------- */
@@ -303,3 +333,53 @@ button.chip:hover:not(:disabled),
   88% { opacity: 0.35; }
   100% { transform: translateX(1900px); opacity: 0; }
 }
+/* ---------- Arrival banner (race still running) ---------- */
+.arrival-banner { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-bottom: 10px; }
+.arrival-chip {
+  display: inline-flex; align-items: center; gap: 8px; padding: 4px 12px; font-size: 0.85rem; font-weight: 700;
+  border: 1px solid rgba(45, 255, 168, 0.35); background: rgba(45, 255, 168, 0.06);
+}
+.arrival-me {
+  font-family: var(--font-hud); letter-spacing: 0.04em; color: #2a1a00; border-color: var(--gold);
+  background: linear-gradient(90deg, #ffd978, var(--gold)); box-shadow: 0 0 18px rgba(255, 196, 71, 0.55);
+}
+
+/* ---------- End-of-race screen ---------- */
+.result-backdrop {
+  position: fixed; inset: 0; z-index: 55; display: flex; align-items: center; justify-content: center;
+  padding: 16px; background: rgba(1, 6, 7, 0.8); backdrop-filter: blur(5px);
+}
+.result-card { width: 100%; max-width: 760px; padding: 30px 26px; text-align: center; }
+.result-title {
+  font-family: var(--font-hud); font-size: clamp(2.2rem, 6vw, 3.6rem); font-weight: 800; letter-spacing: 0.08em;
+  color: #d9fff3; text-shadow: 0 0 8px var(--neon-g), 0 0 28px rgba(45, 255, 168, 0.6);
+}
+.result-win { color: #fff3d0; text-shadow: 0 0 8px var(--gold), 0 0 30px var(--gold), 0 0 70px rgba(255, 196, 71, 0.5); }
+.podium { display: flex; align-items: flex-end; justify-content: center; gap: 14px; margin-top: 26px; }
+.podium-col { flex: 1; max-width: 210px; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.podium-boat { filter: drop-shadow(0 0 10px var(--seat)); }
+.podium-name { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; }
+.podium-step {
+  width: 100%; margin-top: 6px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+  font-family: var(--font-hud); font-weight: 800; font-size: 1.2rem;
+  border: 1px solid var(--seat); border-bottom: none;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--seat) 28%, transparent), rgba(2, 8, 9, 0.4));
+  box-shadow: 0 0 22px color-mix(in srgb, var(--seat) 35%, transparent);
+}
+.podium-1 .podium-step { height: 130px; }
+.podium-2 .podium-step { height: 95px; }
+.podium-3 .podium-step { height: 70px; }
+.podium-me .podium-name { color: var(--gold); text-shadow: 0 0 8px rgba(255, 196, 71, 0.7); }
+.podium-bonus { font-size: 0.72rem; color: var(--text-soft); }
+
+/* ---------- In-game event log (right of the action panel) ---------- */
+.event-log {
+  width: 300px; flex-shrink: 0; display: flex; flex-direction: column; min-height: 0;
+  border-left: 1px solid rgba(45, 255, 168, 0.22); padding-left: 14px;
+}
+.event-log-title { font-family: var(--font-hud); font-weight: 700; font-size: 0.85rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--neon-g); margin-bottom: 6px; }
+.event-log-list { flex: 1; min-height: 0; overflow-y: auto; font-size: 0.76rem; line-height: 1.3; padding-right: 4px; }
+.event-log-row { display: flex; gap: 8px; padding: 3px 0; border-bottom: 1px dashed rgba(45, 255, 168, 0.08); }
+.event-log-time { flex-shrink: 0; color: rgba(120, 181, 164, 0.6); font-variant-numeric: tabular-nums; }
+.event-log-empty { color: var(--text-soft); font-style: italic; }
+@media (max-width: 1023px) { .event-log { display: none; } }

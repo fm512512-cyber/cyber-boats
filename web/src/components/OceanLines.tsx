@@ -1,14 +1,7 @@
-// Light, futuristic ocean: luminous lines flowing slowly, faint streams of hex code / binary drifting by,
-// and a few short light streaks. No grid. Everything is subtle on purpose.
+// Futuristic ocean, no wave lines: twinkling glints, short current dashes drifting by,
+// faint streams of hex code / binary, and a few light streaks. Everything is subtle on purpose.
 
-// Waves: the pattern repeats every 600 units, so the loop (translate by half the width) is seamless.
-const wave = (y: number, amp: number) => {
-  let d = `M0 ${y}`;
-  for (let i = 0; i < 4; i++) d += ` c150 ${-amp} 450 ${amp} 600 0`;
-  return d;
-};
-
-// Deterministic "random" so the data streams are the same on every render.
+// Deterministic "random" so the sea is the same on every render.
 function rng(seed: number) {
   let a = seed;
   return () => {
@@ -32,29 +25,40 @@ const token = () => {
 const stream = () => Array.from({ length: 34 }, token).join("     ");
 
 const STREAMS = [
-  { top: "9%", dur: 120, rev: false, color: "#2dffa8", o: 0.16 },
-  { top: "27%", dur: 150, rev: true, color: "#35d8ff", o: 0.13 },
-  { top: "47%", dur: 105, rev: false, color: "#2dffa8", o: 0.12 },
-  { top: "66%", dur: 140, rev: true, color: "#35d8ff", o: 0.15 },
-  { top: "86%", dur: 125, rev: false, color: "#2dffa8", o: 0.12 },
+  { top: "14%", dur: 130, rev: false, color: "#2dffa8", o: 0.1 },
+  { top: "48%", dur: 150, rev: true, color: "#35d8ff", o: 0.09 },
+  { top: "81%", dur: 120, rev: false, color: "#2dffa8", o: 0.1 },
 ].map((s) => ({ ...s, text: stream() }));
 
+// Small glints that light up and fade, like light catching the surface.
+const GLINTS = Array.from({ length: 46 }, () => ({
+  left: `${(rand() * 100).toFixed(2)}%`,
+  top: `${(rand() * 100).toFixed(2)}%`,
+  size: 1.5 + rand() * 2.5,
+  dur: 2.5 + rand() * 4,
+  delay: -rand() * 6,
+  cyan: rand() < 0.5,
+}));
+
+// Short current dashes drifting slowly to the left (the boats sail to the right).
+const CURRENTS = Array.from({ length: 26 }, () => ({
+  top: `${(4 + rand() * 92).toFixed(2)}%`,
+  w: 14 + rand() * 46,
+  dur: 14 + rand() * 18,
+  delay: -rand() * 30,
+  o: 0.25 + rand() * 0.35,
+}));
+
 const STREAKS = [
-  { top: "18%", dur: 9, delay: 0, w: 140 },
-  { top: "38%", dur: 13, delay: 4, w: 90 },
-  { top: "57%", dur: 11, delay: 7, w: 170 },
-  { top: "76%", dur: 15, delay: 2, w: 110 },
+  { top: "22%", dur: 9, delay: 0, w: 140 },
+  { top: "58%", dur: 13, delay: 5, w: 170 },
+  { top: "88%", dur: 11, delay: 8, w: 100 },
 ];
 
 export default function OceanLines() {
-  const lines = [
-    { y: 22, amp: 22, cls: "ocean-a", w: 1.6, o: 0.55 },
-    { y: 46, amp: -30, cls: "ocean-b", w: 1.2, o: 0.4 },
-    { y: 66, amp: 26, cls: "ocean-c", w: 2, o: 0.65 },
-    { y: 84, amp: -18, cls: "ocean-d", w: 1, o: 0.3 },
-  ];
   return (
     <div className="ocean" aria-hidden="true">
+      <div className="ocean-caustics" />
       {STREAMS.map((s, i) => (
         <div
           key={i}
@@ -71,18 +75,26 @@ export default function OceanLines() {
           <span>{s.text}</span>
         </div>
       ))}
-      {lines.map((l, i) => (
-        <svg key={i} className={`ocean-line ${l.cls}`} viewBox="0 0 2400 100" preserveAspectRatio="none">
-          <defs>
-            <linearGradient id={`og${i}`} x1="0" x2="1" y1="0" y2="0">
-              <stop offset="0" stopColor="#2dffa8" stopOpacity="0" />
-              <stop offset="0.25" stopColor="#2dffa8" />
-              <stop offset="0.6" stopColor="#35d8ff" />
-              <stop offset="1" stopColor="#35d8ff" stopOpacity="0" />
-            </linearGradient>
-          </defs>
-          <path d={wave(l.y, l.amp)} fill="none" stroke={`url(#og${i})`} strokeWidth={l.w} strokeOpacity={l.o} vectorEffect="non-scaling-stroke" />
-        </svg>
+      {CURRENTS.map((c, i) => (
+        <span
+          key={i}
+          className="ocean-current"
+          style={{ top: c.top, width: c.w, opacity: c.o, animationDuration: `${c.dur}s`, animationDelay: `${c.delay}s` }}
+        />
+      ))}
+      {GLINTS.map((g, i) => (
+        <span
+          key={i}
+          className={`ocean-glint ${g.cyan ? "glint-c" : ""}`}
+          style={{
+            left: g.left,
+            top: g.top,
+            width: g.size,
+            height: g.size,
+            animationDuration: `${g.dur}s`,
+            animationDelay: `${g.delay}s`,
+          }}
+        />
       ))}
       {STREAKS.map((s, i) => (
         <span
