@@ -5,6 +5,7 @@ import { readContract } from "../chain";
 import { preloadFhe } from "../fhe";
 import { parseRoom } from "../types";
 import { usePoll } from "../usePoll";
+import { useBots } from "../useBots";
 import { same } from "../utils";
 import Game from "./Game";
 import WaitingRoom from "./WaitingRoom";
@@ -24,6 +25,7 @@ export default function Room({ contract, token, me, roomId, onBack }: Props) {
     3000,
     [roomId],
   );
+  useBots(room); // plays for the AI players this browser added to the room
 
   if (!room) {
     return (

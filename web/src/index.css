@@ -383,3 +383,11 @@ button.chip:hover:not(:disabled),
 .event-log-time { flex-shrink: 0; color: rgba(120, 181, 164, 0.6); font-variant-numeric: tabular-nums; }
 .event-log-empty { color: var(--text-soft); font-style: italic; }
 @media (max-width: 1023px) { .event-log { display: none; } }
+
+/* ---------- AI seats (waiting room) ---------- */
+.ai-remove {
+  position: absolute; top: 6px; right: 8px; width: 22px; height: 22px; line-height: 20px; border-radius: 50%;
+  font-size: 15px; font-weight: 700; color: var(--text-soft); border: 1px solid var(--glass-border); background: rgba(2, 8, 9, 0.6);
+  cursor: pointer;
+}
+.ai-remove:hover { color: var(--danger); border-color: var(--danger); }

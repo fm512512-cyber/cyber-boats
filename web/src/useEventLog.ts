@@ -3,6 +3,7 @@ import type { RoomData } from "./types";
 import { BOATS, SEATS } from "./boats";
 import { EVENTS } from "./events";
 import { same } from "./utils";
+import { roomBotAddresses } from "./bots";
 
 export type LogEntry = { id: number; time: number; text: string; tone: "info" | "good" | "bad" | "event" };
 
@@ -33,7 +34,9 @@ export function useEventLog(room: RoomData, me: string, animating: boolean): Log
     prev.current = room;
     if (!p || p.id !== room.id) return;
 
-    const who = (s: number) => (same(room.players[s], me) ? "You" : `Player ${s + 1}`);
+    const bots = roomBotAddresses(room.id);
+    const who = (s: number) =>
+      same(room.players[s], me) ? "You" : `Player ${s + 1}${bots.includes(room.players[s]?.toLowerCase()) ? " (AI)" : ""}`;
     const bit = (mask: number, s: number) => (mask & (1 << s)) !== 0;
     const out: Omit<LogEntry, "id" | "time">[] = [];
     const add = (text: string, tone: LogEntry["tone"] = "info") => out.push({ text, tone });

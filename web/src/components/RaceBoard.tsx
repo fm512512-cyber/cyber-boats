@@ -3,12 +3,14 @@ import { BOATS, COLUMNS, SEATS, TRACK_LENGTH } from "../boats";
 import { BoatIcon, Medal, SeatGlyph } from "../icons";
 import { same, SEAT_COLORS } from "../utils";
 import OceanLines from "./OceanLines";
+import { roomBotAddresses } from "../bots";
 
 /** One column per 40 m, the boats race inside it. Restyle in index.css (.board, .col, .boat). */
 export default function RaceBoard({ room, me }: { room: RoomData; me: string }) {
   const revealed = room.phase >= 3; // boats are secret until everybody has chosen
   const lockText = (seat: number) => ((room.pickMask & (1 << seat)) !== 0 ? "Boat locked in" : "Choosing a boat…");
   const rank = (seat: number) => room.finishOrder.slice(0, room.arrivedCount).indexOf(seat);
+  const myBots = roomBotAddresses(room.id); // AI players driven by this browser
 
   return (
     <div className="board glass">
@@ -22,6 +24,7 @@ export default function RaceBoard({ room, me }: { room: RoomData; me: string }) 
               <div className="min-w-0">
                 <div className="text-sm font-bold">
                   {same(room.players[seat], me) ? "You" : `Player ${seat + 1}`}
+                  {myBots.includes(room.players[seat]?.toLowerCase()) ? " (AI)" : ""}
                   {boat ? ` · ${boat.name}` : ""}
                 </div>
                 <div className="text-xs leading-tight" style={{ color: "var(--text-soft)" }}>
