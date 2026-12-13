@@ -1,8 +1,8 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { initSDK, createInstance, SepoliaConfig } from "@zama-fhe/relayer-sdk/web";
 import { hexlify } from "ethers";
-import type { JsonRpcSigner } from "ethers";
-import { CONTRACT_ADDRESS, TOKEN_ADDRESS } from "./config";
+import type { Signer } from "ethers";
+import { CONTRACT_ADDRESS, RPC_URL, TOKEN_ADDRESS } from "./config";
 
 let instancePromise: Promise<any> | null = null;
 
@@ -11,7 +11,8 @@ export function getFhe(): Promise<any> {
   if (!instancePromise) {
     instancePromise = (async () => {
       await initSDK();
-      return createInstance({ ...SepoliaConfig, network: (window as any).ethereum });
+      // Network = public Sepolia RPC: no browser extension needed (session wallet).
+      return createInstance({ ...SepoliaConfig, network: RPC_URL });
     })();
     instancePromise.catch(() => {
       instancePromise = null; // permet de réessayer
@@ -61,8 +62,8 @@ let session: Session | null = null;
 export const hasDecryptSession = (user: string) =>
   !!session && session.user.toLowerCase() === user.toLowerCase() && Date.now() / 1000 < Number(session.start) + 23 * 3600;
 
-/** Déchiffre une valeur qui m'appartient. La 1re fois : une signature MetaMask, ensuite c'est silencieux. */
-export async function decryptMine(signer: JsonRpcSigner, handle: string): Promise<number> {
+/** Déchiffre une valeur qui m'appartient. La signature EIP-712 est faite par le wallet de session (silencieuse). */
+export async function decryptMine(signer: Signer, handle: string): Promise<number> {
   const fhe = await getFhe();
   const user = await signer.getAddress();
   if (!hasDecryptSession(user)) {
@@ -96,4 +97,4 @@ export async function publicDecrypt(handles: string[]) {
   const fhe = await getFhe();
   const res = await fhe.publicDecrypt(handles);
   return { clear: res.abiEncodedClearValues as string, proof: res.decryptionProof as string };
-}
+}

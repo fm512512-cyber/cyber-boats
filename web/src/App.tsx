@@ -48,6 +48,18 @@ export default function App() {
 
   const outdated = chainPlayers !== null && chainPlayers !== PLAYERS;
 
+  const [copied, setCopied] = useState(false);
+  const copyAddress = () => {
+    if (!wallet.address) return;
+    navigator.clipboard
+      ?.writeText(wallet.address)
+      .then(() => {
+        setCopied(true);
+        window.setTimeout(() => setCopied(false), 1500);
+      })
+      .catch(() => {});
+  };
+
   // ----- Not connected yet: welcome screen
   if (!wallet.address || !wallet.contract || !wallet.token) {
     return (
@@ -74,8 +86,11 @@ export default function App() {
 
           <div className="mt-8">
             <button className="btn" onClick={wallet.connect} disabled={wallet.busy}>
-              {wallet.busy ? "Connecting…" : "Connect wallet"}
+              {wallet.busy ? "Preparing…" : "Start playing"}
             </button>
+            <p className="mt-3 text-xs" style={{ color: "var(--text-soft)" }}>
+              No wallet extension needed: a session wallet is created in this browser.
+            </p>
             {wallet.error && (
               <p className="mt-4 text-sm" style={{ color: "var(--danger)" }}>
                 {wallet.error}
@@ -97,11 +112,22 @@ export default function App() {
         <button className="brand cursor-pointer" onClick={backToLobby}>
           <Logo size={20} /> CY-BOATS
         </button>
-        <span className="chip text-xs">
-          <span className="dot" /> {short(wallet.address)}
-        </span>
-        <span className="chip text-xs">{wallet.balance} ETH</span>
+        <button className="chip cursor-pointer text-xs" onClick={copyAddress} title="Copy your session wallet address">
+          <span className="dot" /> {copied ? "Copied!" : short(wallet.address)}
+        </button>
+        <span className="chip text-xs">{wallet.balance ?? "…"} ETH</span>
       </header>
+
+      {wallet.lowGas && (
+        <div
+          className="fixed left-1/2 top-12 z-50 max-w-xl -translate-x-1/2 px-4 py-2 text-center text-xs font-bold"
+          style={{ background: "rgba(255,196,71,0.95)", color: "#2a1a00" }}
+        >
+          {wallet.fund === "funding"
+            ? "Adding free Sepolia gas to your session wallet…"
+            : `Your session wallet needs Sepolia ETH for gas.${wallet.fundError ? ` (${wallet.fundError}) Retrying in a minute, or` : ""} You can also send a little to ${wallet.address} (click the address chip to copy it).`}
+        </div>
+      )}
 
       {outdated && (
         <div

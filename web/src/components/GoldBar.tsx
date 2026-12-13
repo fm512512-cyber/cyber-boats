@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import type { Contract, JsonRpcSigner } from "ethers";
+import type { Contract, Signer } from "ethers";
 import { readToken } from "../chain";
 import { decryptMine, hasDecryptSession } from "../fhe";
 import { usePoll } from "../usePoll";
@@ -29,7 +29,7 @@ export default function GoldBar({ token, me, onGold }: Props) {
     setBusy(true);
     setError(null);
     try {
-      const v = await decryptMine(token.runner as unknown as JsonRpcSigner, handle);
+      const v = await decryptMine(token.runner as unknown as Signer, handle);
       setValue(v);
       setSeen(handle);
       onGold(v);
@@ -74,4 +74,4 @@ export default function GoldBar({ token, me, onGold }: Props) {
       )}
     </div>
   );
-}
+}
