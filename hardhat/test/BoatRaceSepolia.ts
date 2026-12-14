@@ -91,22 +91,22 @@ describe("BoatRaceSepolia", function () {
       const loser = await game.getEncryptedLoser(id);
       const res2 = await timed("public decryption (KMS)", () => fhevm.publicDecrypt([loser]));
       await send(game.finalizePirates(id, res2.abiEncodedClearValues, res2.decryptionProof));
-      expect((await game.getRoom(id)).position[2]).to.eq(159n); // carol bid lowest -> back 90 m
+      expect((await game.getRoom(id)).position[2]).to.eq(165n); // carol bid lowest -> back 90 m (255 - 90)
     } else if (eventPhase === 10) {
       console.log("EVENT DRAWN: HACKATHON");
       for (let i = 0; i < 3; i++) await bid(p[i], [10, 50, 5][i]);
       const hr2 = await game.getEncryptedRanks(id);
       const res4 = await timed("public decryption (KMS)", () => fhevm.publicDecrypt([hr2[0], hr2[1], hr2[2]]));
       await send(game.finalizeHackathon(id, res4.abiEncodedClearValues, res4.decryptionProof));
-      // bob highest +90, alice middle (takes bob's 50), carol lowest -20
-      expect((await game.getRoom(id)).position.map(Number)).to.deep.eq([234, 365, 229]);
+      // bob highest +80, alice middle (takes bob's 50), carol lowest -20
+      expect((await game.getRoom(id)).position.map(Number)).to.deep.eq([234, 347, 235]);
     } else {
       console.log("EVENT DRAWN: STORM");
       for (let i = 0; i < 3; i++) await send(game.connect(p[i]).stormChoose(id, i === 0));
       const hs = await game.getEncryptedStorm(id);
       const res3 = await timed("public decryption (KMS)", () => fhevm.publicDecrypt([hs[0], hs[1], hs[2]]));
       await send(game.finalizeStorm(id, res3.abiEncodedClearValues, res3.decryptionProof));
-      expect((await game.getRoom(id)).position.map(Number)).to.deep.eq([234, 195, 159]); // alice paid
+      expect((await game.getRoom(id)).position.map(Number)).to.deep.eq([234, 177, 165]); // alice paid, bob 267 - 90, carol 255 - 90
     }
     console.log("Positions after the event:", (await game.getRoom(id)).position.map(Number));
     expect(Number((await game.getRoom(id)).phase)).to.eq(3); // back to the race

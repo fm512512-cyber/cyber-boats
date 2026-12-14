@@ -11,6 +11,9 @@ export const TOKEN_ADDRESS = "0x3C8a4e9403eA0Dc3a6E4f7dDe4900872AC3E1af1";
 export const RPC_URL: string =
   (import.meta.env.VITE_SEPOLIA_RPC_URL as string | undefined)?.trim() || "https://ethereum-sepolia-rpc.publicnode.com";
 
+/** Block explorer used for "Verify on Etherscan" links. */
+export const EXPLORER_URL = "https://sepolia.etherscan.io";
+
 export const SEPOLIA = {
   chainId: 11155111,
   chainIdHex: "0xaa36a7",

@@ -38,6 +38,7 @@ export const BOATRACE_ABI = [
   "event PlayerJoined(uint256 indexed roomId, address player, uint8 seat)",
   "event PhaseChanged(uint256 indexed roomId, uint8 phase)",
   "event TurnAdvanced(uint256 indexed roomId, uint8 turn, uint16 p0, uint16 p1, uint16 p2)",
+  "event EventDrawn(uint256 indexed roomId, uint8 eventId)",
   "event PirateAttack(uint256 indexed roomId, uint8 seat)",
   // custom errors: lets ethers name the reason of a failed transaction
   "error AlreadyBid()",

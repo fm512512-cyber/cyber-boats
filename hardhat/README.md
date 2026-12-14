@@ -1,110 +1,39 @@
-# FHEVM Hardhat Template
+# Cyber-boats — smart contracts
 
-A Hardhat-based template for developing Fully Homomorphic Encryption (FHE) enabled Solidity smart contracts using the
-FHEVM protocol by Zama.
+Solidity contracts of [Cyber-boats](../README.md), built on Zama FHEVM (`@fhevm/solidity`) from the
+[FHEVM Hardhat template](https://github.com/zama-ai/fhevm-hardhat-template).
 
-## Quick Start
+| Contract | Role |
+|---|---|
+| [`BoatRace.sol`](contracts/BoatRace.sol) | The game: rooms, encrypted boat choices and augmentations, sealed bids, onchain random events, race and stats |
+| [`GoldToken.sol`](contracts/GoldToken.sol) | GOLD, the confidential in-game currency (OpenZeppelin ERC-7984); only the game can mint |
 
-For detailed instructions see:
-[FHEVM Hardhat Quick Start Tutorial](https://docs.zama.ai/protocol/solidity-guides/getting-started/quick-start-tutorial)
+## Commands
 
-### Prerequisites
-
-- **Node.js**: Version 20 or higher
-- **npm or yarn/pnpm**: Package manager
-
-### Installation
-
-1. **Install dependencies**
-
-   ```bash
-   npm install
-   ```
-
-2. **Set up environment variables**
-
-   ```bash
-   npx hardhat vars set MNEMONIC
-
-   # Set your Infura API key for network access
-   npx hardhat vars set INFURA_API_KEY
-
-   # Optional: Set Etherscan API key for contract verification
-   npx hardhat vars set ETHERSCAN_API_KEY
-   ```
-
-3. **Compile and test**
-
-   ```bash
-   npm run compile
-   npm run test
-   ```
-
-4. **Deploy to local network**
-
-   ```bash
-   # Start a local FHEVM-ready node
-   npx hardhat node
-   # Deploy to local network
-   npx hardhat deploy --network localhost
-   ```
-
-5. **Deploy to Sepolia Testnet**
-
-   ```bash
-   # Deploy to Sepolia
-   npx hardhat deploy --network sepolia
-   # Verify contract on Etherscan
-   npx hardhat verify --network sepolia <CONTRACT_ADDRESS>
-   ```
-
-6. **Test on Sepolia Testnet**
-
-   ```bash
-   # Once deployed, you can run a simple test on Sepolia.
-   npx hardhat test --network sepolia
-   ```
-
-## 📁 Project Structure
-
-```
-fhevm-hardhat-template/
-├── contracts/           # Smart contract source files
-│   └── FHECounter.sol   # Example FHE counter contract
-├── deploy/              # Deployment scripts
-├── tasks/               # Hardhat custom tasks
-├── test/                # Test files
-├── hardhat.config.ts    # Hardhat configuration
-└── package.json         # Dependencies and scripts
+```bash
+npm install
+npm run compile
+npm test                                              # mock FHEVM tests (test/BoatRace.ts)
+npx hardhat deploy --network sepolia --tags BoatRace  # GoldToken → BoatRace(gold) → setMinter(BoatRace)
+npm run verify:sepolia                                # verify both contracts on Etherscan
+npm run test:sepolia                                  # one real round on Sepolia (uses the deployed contracts)
 ```
 
-## 📜 Available Scripts
+Configuration uses Hardhat variables (`npx hardhat vars set <NAME>`): `MNEMONIC` (deployer), `INFURA_API_KEY`
+(Sepolia RPC) and `ETHERSCAN_API_KEY` (contract verification). They are stored outside the repository.
 
-| Script             | Description              |
-| ------------------ | ------------------------ |
-| `npm run compile`  | Compile all contracts    |
-| `npm run test`     | Run all tests            |
-| `npm run coverage` | Generate coverage report |
-| `npm run lint`     | Run linting checks       |
-| `npm run clean`    | Clean build artifacts    |
+To force a new deployment after changing the contracts, change `func.id` in
+[`deploy/deploy_boatrace.ts`](deploy/deploy_boatrace.ts), then update the addresses in `web/src/config.ts`.
 
-## 📚 Documentation
+## Contract flow
 
-- [FHEVM Documentation](https://docs.zama.ai/fhevm)
-- [FHEVM Hardhat Setup Guide](https://docs.zama.ai/protocol/solidity-guides/getting-started/setup)
-- [FHEVM Testing Guide](https://docs.zama.ai/protocol/solidity-guides/development-guide/hardhat/write_test)
-- [FHEVM Hardhat Plugin](https://docs.zama.ai/protocol/solidity-guides/development-guide/hardhat)
+```
+Joining ─► BoatPicking ─► BoatReveal ─► Racing ─► Roulette ─┬─► PirateBidding ─► PirateReveal ─┐
+ (3 seats)  (encrypted)   (public       (advanceTurns:      ├─► HackBidding ───► HackReveal ───┼─► Racing …
+                           decryption)   3 turns)           └─► StormChoice ───► StormReveal ──┘
+                                            └──── 2 boats arrived ────► Finished (stats saved)
+```
 
-## 📄 License
-
-This project is licensed under the BSD-3-Clause-Clear License. See the [LICENSE](LICENSE) file for details.
-
-## 🆘 Support
-
-- **GitHub Issues**: [Report bugs or request features](https://github.com/zama-ai/fhevm/issues)
-- **Documentation**: [FHEVM Docs](https://docs.zama.ai)
-- **Community**: [Zama Discord](https://discord.gg/zama)
-
----
-
-**Built with ❤️ by the Zama team**
+Every `…Reveal` step is closed by a `finalize…(clearValues, proof)` call that anyone can send: the contract checks the
+KMS signature (`FHE.checkSignatures`) before applying the result. Every waiting step has a timeout so an absent
+player can't block the room.

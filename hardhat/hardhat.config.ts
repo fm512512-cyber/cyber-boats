@@ -10,7 +10,7 @@ import { vars } from "hardhat/config";
 import "solidity-coverage";
 
 import "./tasks/accounts";
-import "./tasks/FHECounter";
+import "./tasks/verify";
 
 // Run 'npx hardhat vars setup' to see the list of variables that need to be set
 
@@ -22,10 +22,12 @@ const config: HardhatUserConfig = {
   namedAccounts: {
     deployer: 0,
   },
+  // Etherscan API v2: one key for every network (https://etherscan.io/myapikey). Used by `npm run verify:sepolia`.
   etherscan: {
-    apiKey: {
-      sepolia: vars.get("ETHERSCAN_API_KEY", ""),
-    },
+    apiKey: vars.get("ETHERSCAN_API_KEY", ""),
+  },
+  sourcify: {
+    enabled: false,
   },
   gasReporter: {
     currency: "USD",

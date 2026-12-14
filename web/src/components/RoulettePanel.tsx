@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import type { Contract } from "ethers";
-import { readContract } from "../chain";
+import { readContract, readProvider } from "../chain";
+import { EXPLORER_URL } from "../config";
 import { EVENTS } from "../events";
 import { publicDecrypt } from "../fhe";
 import type { RoomData } from "../types";
@@ -22,6 +23,26 @@ export default function RoulettePanel({ contract, me, room, now, result }: Props
   const waiting = room.phase === 7 && now < room.startAt;
   const mode: "wait" | "spin" | "land" = result !== null ? "land" : waiting ? "wait" : "spin";
   const target = result !== null ? 360 * 4 - (result + 0.5) * seg : 0;
+
+  // Transaction that revealed this draw: its KMS proof was checked onchain, anyone can inspect it on Etherscan.
+  const [proof, setProof] = useState<{ turn: number; tx: string } | null>(null);
+  const proofTx = proof?.turn === room.turn ? proof.tx : null; // never show the link of a previous draw
+  useEffect(() => {
+    if (result === null) return;
+    let alive = true;
+    (async () => {
+      try {
+        const latest = await readProvider.getBlockNumber();
+        const logs = await readContract.queryFilter(readContract.filters.EventDrawn(room.id), latest - 400);
+        if (alive && logs.length > 0) setProof({ turn: room.turn, tx: logs[logs.length - 1].transactionHash });
+      } catch {
+        /* the link is a bonus: no error shown */
+      }
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [result, room.id, room.turn]);
 
   async function resolve(auto = false) {
     if (busyRef.current) return;
@@ -113,6 +134,17 @@ export default function RoulettePanel({ contract, me, room, now, result }: Props
                 <EventIcon id={result} size={28} className="mr-2 inline align-middle" />
                 {EVENTS[result].name}!
               </span>
+              {proofTx && (
+                <a
+                  className="mt-1 block text-xs underline"
+                  style={{ color: "var(--neon-c)" }}
+                  href={`${EXPLORER_URL}/tx/${proofTx}`}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  Random draw verified onchain · View on Etherscan ↗
+                </a>
+              )}
             </>
           )}
         </p>

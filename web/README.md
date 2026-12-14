@@ -1,32 +1,24 @@
-# React + TypeScript + Vite
+# Cyber-boats — frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+React 19 + TypeScript + Vite + Tailwind frontend of [Cyber-boats](../README.md), deployed on Vercel
+(root directory `web`).
 
-Currently, two official plugins are available:
-
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
-
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `tsrs` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```bash
+npm install
+npm run dev      # http://localhost:5173
+npm run build    # type-check + production build
+npm run lint     # oxlint
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+- **Contracts**: addresses in [`src/config.ts`](src/config.ts), hand-written ABI in [`src/abi.ts`](src/abi.ts).
+- **FHE**: [`src/fhe.ts`](src/fhe.ts) sends every Zama SDK operation (encryption, user/public decryption) to
+  [`src/fhe.worker.ts`](src/fhe.worker.ts), so the page never freezes. COOP/COEP headers
+  ([`vercel.json`](vercel.json), [`vite.config.ts`](vite.config.ts)) enable the WASM thread pool.
+- **Wallet**: [`src/sessionWallet.ts`](src/sessionWallet.ts) creates a wallet in the browser;
+  [`api/fund.ts`](api/fund.ts) is a Vercel function that tops it up with Sepolia gas.
+- **AI players**: [`src/bots.ts`](src/bots.ts) and [`src/useBots.ts`](src/useBots.ts).
+
+Vercel environment variables: `FUNDER_PRIVATE_KEY` (required for the gas faucet, server-side only), optional
+`FUND_TARGET_ETH`, `FUND_MIN_ETH`, `FUND_IP_MAX`, `FUND_DAILY_MAX`, `ALLOWED_ORIGIN`, `SEPOLIA_RPC_URL`,
+`KV_REST_API_URL` + `KV_REST_API_TOKEN` (or Upstash) to keep rate limits across instances, and
+`VITE_SEPOLIA_RPC_URL` for the frontend RPC.

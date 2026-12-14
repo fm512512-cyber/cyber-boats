@@ -1,6 +1,6 @@
 {
   "name": "fhevm-hardhat-template",
-  "description": "Hardhat-based template for developing FHEVM Solidity smart contracts",
+  "description": "Cyber-boats: a 3-player encrypted boat race on Zama FHEVM (contracts)",
   "version": "0.4.1",
   "engines": {
     "node": ">=20",
@@ -85,7 +85,7 @@
     "chain": "hardhat node --network hardhat --no-deploy",
     "deploy:localhost": "hardhat deploy --network localhost",
     "deploy:sepolia": "hardhat deploy --network sepolia",
-    "verify:sepolia": "hardhat verify --network sepolia"
+    "verify:sepolia": "hardhat verify-game --network sepolia"
   },
   "overrides": {
     "ws@>=7.0.0 <7.5.10": ">=7.5.10",

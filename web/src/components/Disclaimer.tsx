@@ -8,7 +8,6 @@ export default function Disclaimer({ className = "" }: { className?: string }) {
         Sepolia test ETH and in-game GOLD: never send real funds to it. Clearing your browser data creates a new
         wallet (and a new player).
       </p>
-      <p className="mt-2">The game may still contain a few bugs and slowdowns, which will be fixed later.</p>
     </div>
   );
 }

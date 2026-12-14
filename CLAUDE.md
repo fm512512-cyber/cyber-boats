@@ -79,6 +79,8 @@ Phases (enum, indices utilisés en dur côté front) : 0 Joining, 1 BoatPicking,
 ## Tests, déploiement, Sepolia
 
 - Tests mock (`fhevm.isMock`) : `test/BoatRace.ts` (~23 cas : GOLD, boats, roulette, pirates, augmentations, hackathon, tempête, timeouts, stats, salles). Les tests Sepolia (`*Sepolia.ts`) sont skippés en mock et nécessitent un déploiement existant (`deployments.get`) + des comptes financés (le test envoie 0.005 ETH aux comptes 1 et 2).
+- Vérification Etherscan : `npm run verify:sepolia` (tâche `tasks/verify.ts` → `verify-game`, lit `deployments/sepolia`, API Etherscan v2 avec une seule clé `ETHERSCAN_API_KEY`).
+- Docs : `README.md` racine (pour les juges Zama), `hardhat/README.md`, `web/README.md`. Les contrats/tests d'exemple du template (Counter, FHECounter, SealedRanking) ont été supprimés.
 - Déploiement : `hardhat-deploy` ; tag `BoatRace` (id `deploy_boatRace_v6_1`) déploie GoldToken puis BoatRace(gold) puis `setMinter(race, true)`. Le dossier `deployments/` est gitignoré. Changer `func.id` pour forcer un redéploiement.
 - Config : Solidity 0.8.27, optimizer runs=1, evmVersion cancun, typechain → `types/` (ethers-v6). Réseaux : hardhat (31337), anvil (localhost:8545), sepolia (11155111, via Infura).
 - Variables Hardhat (`npx hardhat vars`) : `MNEMONIC`, `INFURA_API_KEY`, `ETHERSCAN_API_KEY` (des valeurs de repli publiques/factices existent dans la config). Ne jamais lire, afficher ni committer leurs valeurs.
