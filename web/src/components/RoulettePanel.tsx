@@ -51,44 +51,55 @@ export default function RoulettePanel({ contract, me, room, now, result }: Props
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [room.phase, room.turn, room.startAt, mySeat]);
 
-  const stops = EVENTS.map((e, i) => `${e.color} ${i * seg}deg ${(i + 1) * seg}deg`).join(", ");
+  // Dark tinted segments (so the neon event drawings stay visible) separated by thin gold lines.
+  const stops = EVENTS.map(
+    (e, i) => `${e.color}40 ${i * seg}deg ${(i + 1) * seg - 1.2}deg, #ffc447 ${(i + 1) * seg - 1.2}deg ${(i + 1) * seg}deg`,
+  ).join(", ");
 
   return (
     <div className="flex items-center justify-center gap-10">
-      <div className="relative h-44 w-44 shrink-0">
+      <div className="wheel relative h-44 w-44 shrink-0">
         <div className="absolute -top-3 left-1/2 z-10 -translate-x-1/2 text-3xl" style={{ color: "var(--gold)" }}>
           ▼
         </div>
-        <motion.div
-          key={mode}
-          className="relative h-full w-full rounded-full"
-          style={{
-            background: `conic-gradient(${stops})`,
-            border: "5px solid var(--gold)",
-            boxShadow: "0 10px 30px rgba(0,0,0,0.5), inset 0 0 30px rgba(0,0,0,0.35)",
-          }}
-          initial={{ rotate: 0 }}
-          animate={mode === "spin" ? { rotate: 360 } : mode === "land" ? { rotate: target } : { rotate: 0 }}
-          transition={
-            mode === "spin"
-              ? { repeat: Infinity, ease: "linear", duration: 0.9 }
-              : mode === "land"
-                ? { duration: 3.2, ease: [0.1, 0.7, 0.2, 1] }
-                : { duration: 0 }
-          }
-        >
-          {EVENTS.map((e, i) => (
-            <div
-              key={e.id}
-              className="absolute inset-0 flex items-start justify-center"
-              style={{ transform: `rotate(${(i + 0.5) * seg}deg)` }}
-            >
-              <span className="mt-4">
-                <EventIcon id={e.id} size={42} />
-              </span>
-            </div>
-          ))}
-        </motion.div>
+        {/* The spinning disc is clipped to its circle: its rotated box never changes the page size (no scrollbar flicker). */}
+        <div className="wheel-clip">
+          <motion.div
+            key={mode}
+            className="relative h-full w-full rounded-full"
+            style={{
+              background: `radial-gradient(circle, rgba(2,8,9,0.15) 0 22%, transparent 60%), conic-gradient(${stops}), #031416`,
+              border: "5px solid var(--gold)",
+              boxShadow: "inset 0 0 30px rgba(0,0,0,0.55)",
+              willChange: "transform",
+            }}
+            initial={{ rotate: 0 }}
+            animate={mode === "spin" ? { rotate: 360 } : mode === "land" ? { rotate: target } : { rotate: 0 }}
+            transition={
+              mode === "spin"
+                ? { repeat: Infinity, ease: "linear", duration: 0.9 }
+                : mode === "land"
+                  ? { duration: 3.2, ease: [0.1, 0.7, 0.2, 1] }
+                  : { duration: 0 }
+            }
+          >
+            {EVENTS.map((e, i) => (
+              <div
+                key={e.id}
+                className="absolute inset-0 flex items-start justify-center"
+                style={{ transform: `rotate(${(i + 0.5) * seg}deg)` }}
+              >
+                <span className="wheel-slot">
+                  <EventIcon id={e.id} size={44} />
+                  <span className="wheel-label" style={{ color: e.color }}>
+                    {e.name}
+                  </span>
+                </span>
+              </div>
+            ))}
+            <div className="wheel-hub" />
+          </motion.div>
+        </div>
       </div>
 
       <div className="max-w-sm">

@@ -164,8 +164,9 @@ export async function addBotsAndStart(roomId: number, count: number, human: Sign
 }
 
 // ---------------------------------------------------------------- brain
-type BotState = { events: string[]; spent: number };
-export const loadState = (roomId: number, addr: string) => read<BotState>(stateKey(roomId, addr), { events: [], spent: 0 });
+// spent = GOLD bid in events, toll = GOLD paid to the storm, target = secret goal for the bids (40-50)
+type BotState = { events: string[]; spent: number; toll: number; target?: number };
+export const loadState = (roomId: number, addr: string) => read<BotState>(stateKey(roomId, addr), { events: [], spent: 0, toll: 0 });
 export const saveState = (roomId: number, addr: string, s: BotState) => write(stateKey(roomId, addr), s);
 
 /** Secure random integer in [min, max] (bot decisions don't need onchain randomness: they are just a player's choices). */
@@ -176,19 +177,48 @@ export function randInt(min: number, max: number): number {
 }
 
 const START_GOLD = 50;
-const TARGET_BY_THIRD = 42; // GOLD spent in events by the 3rd event
 const STORM_COST = 15;
+const TRACK = 1000;
+const AVG_SPEED = 92; // meters per turn, rough average of the 4 boats
+const TURNS_PER_EVENT = 3;
 
-/** Bid for a pirates / hackathon event: 7-20 GOLD, and at least 42 GOLD spent in total by the 3rd event. */
-export function botBid(s: BotState, eventNumber: number): number {
-  let v = randInt(7, 20);
-  if (eventNumber >= 3 && s.spent + v < TARGET_BY_THIRD) v = TARGET_BY_THIRD - s.spent;
-  return Math.max(0, Math.min(v, START_GOLD - s.spent)); // never more than what it can still have
+/**
+ * Each bot draws its own secret spending goal: 40 to 50 GOLD in bids over the whole race.
+ * Bids are 1 to 50 GOLD and spread over the events that are still expected, so they are hard to predict.
+ */
+export function botTarget(s: BotState): number {
+  return s.target ?? randInt(40, 50);
 }
 
-/** Storm: pays the toll most of the time, always when it is behind its spending target at the 3rd event. */
-export function botPaysStorm(s: BotState, eventNumber: number): boolean {
-  if (START_GOLD - s.spent < STORM_COST) return false;
-  if (eventNumber >= 3 && s.spent < TARGET_BY_THIRD) return true;
+/** Events still expected (this one included), estimated from the leading boat. */
+export function eventsLeft(leaderPos: number): number {
+  const turns = Math.max(0, TRACK - leaderPos) / AVG_SPEED;
+  return Math.max(1, Math.ceil(turns / TURNS_PER_EVENT));
+}
+
+/** Bid for a pirates / hackathon event. */
+export function botBid(s: BotState, leaderPos: number): number {
+  const target = botTarget(s);
+  const left = eventsLeft(leaderPos);
+  const remaining = target - s.spent;
+  const canAfford = START_GOLD - s.spent - s.toll;
+  if (canAfford <= 0) return 0;
+  let v: number;
+  if (remaining <= 0) v = 1; // goal reached: minimum bid
+  else if (left <= 1) v = remaining; // probably the last event: reach the goal
+  else if (left === 2) v = randInt(Math.max(1, Math.round(remaining * 0.6)), remaining); // the next one may be a storm
+  else {
+    // about a third of the events are storms (no bid): spread the rest over slightly fewer events, with noise
+    const share = remaining / Math.max(1, left - 0.7);
+    v = randInt(Math.max(1, Math.round(share * 0.5)), Math.max(1, Math.min(50, Math.round(share * 1.5))));
+  }
+  return Math.max(1, Math.min(v, 50, canAfford));
+}
+
+/** Storm: pays the toll (60 %) only when it still leaves enough GOLD for the spending goal. */
+export function botPaysStorm(s: BotState): boolean {
+  const target = botTarget(s);
+  const left = START_GOLD - s.spent - s.toll - STORM_COST;
+  if (left < Math.max(0, target - s.spent)) return false;
   return randInt(1, 100) <= 60;
 }

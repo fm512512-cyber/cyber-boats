@@ -15,6 +15,9 @@ import { Medal } from "../icons";
 type Props = { contract: Contract; token: Contract; me: string; onOpen: (id: number) => void };
 
 const HIDDEN_KEY = `pb_hidden_rooms_${CONTRACT_ADDRESS}`;
+// Rooms without any activity for this long are considered abandoned and are no longer listed.
+// (The contract already frees their players after 10 minutes, so nobody is stuck in them.)
+const IDLE_HIDE_S = 60 * 60;
 
 export default function Lobby({ contract, token, me, onOpen }: Props) {
   const [showHelp, setShowHelp] = useState(false);
@@ -55,6 +58,7 @@ export default function Lobby({ contract, token, me, onOpen }: Props) {
   const visible = rooms
     ?.filter((r) => {
       if (hidden.includes(r.id) || r.phase === 6) return false;
+      if (r.updatedAt > 0 && Date.now() / 1000 - r.updatedAt > IDLE_HIDE_S) return false;
       const mine = r.players.slice(0, r.playerCount).some((p) => same(p, me));
       return (r.phase === 0 && r.playerCount < PLAYERS) || mine;
     })

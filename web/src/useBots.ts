@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import type { RoomData } from "./types";
-import { botBid, botPaysStorm, loadState, makeBot, randInt, releaseRoomBots, roomBotKeys, saveState } from "./bots";
+import { botBid, botPaysStorm, botTarget, loadState, makeBot, randInt, releaseRoomBots, roomBotKeys, saveState } from "./bots";
 import type { Bot } from "./bots";
 import { encryptBid, encryptChoices } from "./fhe";
 import { same } from "./utils";
@@ -60,22 +60,23 @@ export function useBots(room: RoomData | null) {
         });
       }
 
-      // Events: count them (pirates, storm, hackathon) to follow the spending plan.
+      // Events: each bot follows its own secret spending plan (see bots.ts).
       const isEvent = room.phase === 4 || room.phase === 8 || room.phase === 10;
       if (isEvent && !bit(room.bidMask)) {
         const step = `ev:${room.phase}:${room.turn}`;
         run(step, randInt(4000, 12000), async () => {
           const s = loadState(room.id, addr);
-          const n = s.events.includes(step) ? s.events.indexOf(step) + 1 : s.events.length + 1;
+          const target = botTarget(s);
+          const events = [...new Set([...s.events, step])];
           if (room.phase === 8) {
-            const pay = botPaysStorm(s, n);
+            const pay = botPaysStorm({ ...s, target });
             await (await b.game.stormChoose(room.id, pay)).wait();
-            saveState(room.id, addr, { events: [...new Set([...s.events, step])], spent: s.spent + (pay ? 15 : 0) });
+            saveState(room.id, addr, { ...s, target, events, toll: (s.toll ?? 0) + (pay ? 15 : 0) });
           } else {
-            const value = botBid(s, n);
+            const value = botBid({ ...s, target, toll: s.toll ?? 0 }, Math.max(...room.position));
             const enc = await encryptBid(addr, value);
             await (await b.game.placeBid(room.id, enc.handle, enc.proof)).wait();
-            saveState(room.id, addr, { events: [...new Set([...s.events, step])], spent: s.spent + value });
+            saveState(room.id, addr, { ...s, target, events, spent: s.spent + value });
           }
         });
       }

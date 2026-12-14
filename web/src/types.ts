@@ -24,6 +24,7 @@ export type RoomData = {
   turn: number;
   deadline: number; // timestamp in seconds, 0 = no deadline
   startAt: number; // end of the start countdown (timestamp in seconds)
+  updatedAt: number; // last activity in the room (timestamp in seconds)
   players: string[];
   boatOf: number[];
   position: number[];
@@ -44,6 +45,7 @@ export function parseRoom(id: number, r: any): RoomData {
     turn: Number(r.turn),
     deadline: Number(r.deadline),
     startAt: Number(r.startAt),
+    updatedAt: Number(r.updatedAt),
     players: [...r.players].map(String),
     boatOf: [...r.boatOf].map(Number),
     position: [...r.position].map(Number),

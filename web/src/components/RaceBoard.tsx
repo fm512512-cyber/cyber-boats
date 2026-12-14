@@ -19,7 +19,11 @@ export default function RaceBoard({ room, me }: { room: RoomData; me: string }) 
         {SEATS.map((seat) => {
           const boat = revealed ? BOATS[room.boatOf[seat]] : null;
           return (
-            <div key={seat} className="lane-label" style={{ borderLeftColor: SEAT_COLORS[seat] }}>
+            <div
+              key={seat}
+              className={`lane-label ${same(room.players[seat], me) ? "my-lane-label" : ""}`}
+              style={{ borderLeftColor: SEAT_COLORS[seat] }}
+            >
               <SeatGlyph seat={seat} size={26} />
               <div className="min-w-0">
                 <div className="text-sm font-bold">
@@ -52,7 +56,7 @@ export default function RaceBoard({ room, me }: { room: RoomData; me: string }) 
             const pos = Math.min(room.position[seat], TRACK_LENGTH);
             const r = rank(seat);
             return (
-              <div key={seat} className="boat-row">
+              <div key={seat} className={`boat-row ${same(room.players[seat], me) ? "my-lane" : ""}`}>
                 <div
                   className="boat"
                   style={{ left: `${(pos / TRACK_LENGTH) * (100 - 100 / COLUMNS)}%`, width: `${100 / COLUMNS}%` }}
