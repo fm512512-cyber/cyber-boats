@@ -31,6 +31,8 @@
 | ⛵ **BoatRace (game)** | [`0x998dD98Fb7971C54Aeca5799aB80E917e9e47d65`](https://sepolia.etherscan.io/address/0x998dD98Fb7971C54Aeca5799aB80E917e9e47d65#code) |
 | 🪙 **GoldToken (ERC-7984)** | [`0x3C8a4e9403eA0Dc3a6E4f7dDe4900872AC3E1af1`](https://sepolia.etherscan.io/address/0x3C8a4e9403eA0Dc3a6E4f7dDe4900872AC3E1af1#code) |
 
+This project is not audited, endorsed or operated by Zama. Use at your own risk.
+
 No wallet extension needed: open the page, click **Start playing**, and a session wallet is created and funded with
 Sepolia gas for you. Add AI players to start a race alone.
 
