@@ -1,10 +1,30 @@
 import { useEffect, useRef, useState } from "react";
 import type { EventLog } from "ethers";
 import { readContract, readProvider } from "./chain";
+import { TRACK_LENGTH } from "./boats";
 import type { RoomData } from "./types";
 
 const FIRST_DELAY_MS = 1500; // before the first turn of a sequence is shown
 const STEP_MS = 5000; // between two turns
+const BOAT_MOVE_MS = 1600; // CSS transition of .boat (index.css)
+const SETTLE_MS = 1200; // pause once the boats have stopped, before results / next step appear
+
+/**
+ * The room as it should look while the boats are only at `position`: a boat that arrived onchain but has not reached
+ * the line on screen yet gets no medal, no banner and no ranking. Arrivals keep their onchain order.
+ */
+function atPositions(room: RoomData, position: number[], turn: number): RoomData {
+  let arrivedCount = 0;
+  while (arrivedCount < room.arrivedCount && position[room.finishOrder[arrivedCount]] >= TRACK_LENGTH) arrivedCount++;
+  const shownArrivals = room.finishOrder.slice(0, arrivedCount);
+  return {
+    ...room,
+    position,
+    turn,
+    arrivedCount,
+    arrived: room.arrived.map((a, seat) => a && shownArrivals.includes(seat)),
+  };
+}
 
 /**
  * One transaction plays 3 turns onchain. This hook replays them one by one on screen (5 s apart),
@@ -62,7 +82,7 @@ export function useReplay(room: RoomData): { view: RoomData; animating: boolean 
               running.current = false;
               setAnimating(false);
             },
-            FIRST_DELAY_MS + (steps.length - 1) * STEP_MS + 1500,
+            FIRST_DELAY_MS + (steps.length - 1) * STEP_MS + BOAT_MOVE_MS + SETTLE_MS,
           ),
         );
       })();
@@ -73,6 +93,6 @@ export function useReplay(room: RoomData): { view: RoomData; animating: boolean 
 
   useEffect(() => () => timers.current.forEach((t) => window.clearTimeout(t)), []);
 
-  const view = animating ? { ...room, position: shown.position, turn: shown.turn } : room;
+  const view = animating ? atPositions(room, shown.position, shown.turn) : room;
   return { view, animating };
 }

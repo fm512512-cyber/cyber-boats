@@ -159,9 +159,9 @@ export default function Game({ contract, me, room, gold, onBack }: Props) {
 
       <div className="game-panel glass">
         <div className="game-panel-main">
-          {room.arrivedCount > 0 && room.phase !== 6 && (
+          {view.arrivedCount > 0 && (animating || room.phase !== 6) && (
             <div className="arrival-banner">
-              {room.finishOrder.slice(0, room.arrivedCount).map((seat, i) => (
+              {view.finishOrder.slice(0, view.arrivedCount).map((seat, i) => (
                 <span key={seat} className={`arrival-chip ${same(room.players[seat], me) ? "arrival-me" : ""}`}>
                   <Medal n={i} size={18} />
                   {same(room.players[seat], me)

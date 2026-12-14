@@ -23,7 +23,7 @@ const BIG_SAIL = 0,
   MERCHANT = 2,
   CANNON = 3;
 
-describe("BoatRace V5 (GOLD = ERC-7984 token)", function () {
+describe("BoatRace V6 (GOLD = ERC-7984 token)", function () {
   this.timeout(10 * 60 * 1000);
   let game: BoatRace;
   let token: GoldToken;
@@ -172,7 +172,7 @@ describe("BoatRace V5 (GOLD = ERC-7984 token)", function () {
     await setupRace([MERCHANT, BIG_SAIL, CANNON]);
     await threeTurns();
     const r = await room();
-    expect(r.position.map(Number)).to.deep.eq([234, 285, 249]); // meters after 3 turns (the cannon pushes every turn)
+    expect(r.position.map(Number)).to.deep.eq([234, 267, 255]); // meters after 3 turns (the cannon pushes every turn)
     expect(Number(r.phase)).to.eq(PHASE.Roulette);
     await finalizeRoulette();
     expect([PHASE.PirateBidding, PHASE.StormChoice, PHASE.HackBidding]).to.include(await phase());
@@ -190,7 +190,7 @@ describe("BoatRace V5 (GOLD = ERC-7984 token)", function () {
     await reachEvent("pirates");
     const [a, b, c] = [await bal(p[0]), await bal(p[1]), await bal(p[2])];
     await pirates([10, 30, 5]); // carol bids lowest
-    expect((await room()).position.map(Number)).to.deep.eq([234, 285, 159]);
+    expect((await room()).position.map(Number)).to.deep.eq([234, 267, 165]);
     expect(await phase()).to.eq(PHASE.Racing);
     expect(await bal(p[0])).to.eq(a - 10);
     expect(await bal(p[1])).to.eq(b - 30);
@@ -232,12 +232,12 @@ describe("BoatRace V5 (GOLD = ERC-7984 token)", function () {
   });
 
   it("survivor: the last boat of the race gets +20% on its pirate bid", async function () {
-    await reachEvent("pirates", [MERCHANT, BIG_SAIL, CANNON], [4, 0, 0]); // alice is last (234 m vs 285 and 249)
+    await reachEvent("pirates", [MERCHANT, BIG_SAIL, CANNON], [4, 0, 0]); // alice is last (234 m vs 267 and 255)
     // alice 10 (+20% = 12), bob 11, carol 12: without Survivor alice would lose
     await pirates([10, 11, 12]);
     const pos = (await room()).position.map(Number);
     expect(pos[0]).to.eq(234); // alice is safe
-    expect(pos[1]).to.eq(195); // bob (11) has the lowest ranked bid: 285 - 90
+    expect(pos[1]).to.eq(177); // bob (11) has the lowest ranked bid: 267 - 90
   });
 
   it("pirates: a bid you cannot afford counts as 0 (and costs nothing)", async function () {
@@ -248,7 +248,7 @@ describe("BoatRace V5 (GOLD = ERC-7984 token)", function () {
     expect(await bal(p[0])).to.eq(a);
   });
 
-  it("pirates: armored boat only goes back 1", async function () {
+  it("pirates: armored boat only goes back 35 m", async function () {
     await reachEvent("pirates", [ARMORED, BIG_SAIL, CANNON]);
     const before = Number((await room()).position[0]);
     await pirates([1, 30, 20]); // alice (armored) loses
@@ -259,7 +259,7 @@ describe("BoatRace V5 (GOLD = ERC-7984 token)", function () {
     await reachEvent("hackathon");
     const [a, b, c] = [await bal(p[0]), await bal(p[1]), await bal(p[2])];
     await hack([10, 30, 20]); // bob highest, carol middle, alice lowest
-    expect((await room()).position.map(Number)).to.deep.eq([214, 365, 249]); // 234-20, 285+80, 249
+    expect((await room()).position.map(Number)).to.deep.eq([214, 347, 255]); // 234-20, 267+80, 255
     expect(await phase()).to.eq(PHASE.Racing);
     expect(await bal(p[0])).to.eq(a - 10);
     expect(await bal(p[1])).to.eq(b - 30);
@@ -274,14 +274,14 @@ describe("BoatRace V5 (GOLD = ERC-7984 token)", function () {
     await time.increase(200);
     await (await game.closeBidding(id)).wait();
     await finalizeHack();
-    expect((await room()).position.map(Number)).to.deep.eq([234, 365, 229]); // carol 249 - 20, bob 285 + 80
+    expect((await room()).position.map(Number)).to.deep.eq([234, 347, 235]); // carol 255 - 20, bob 267 + 80
   });
 
-  it("storm: players who pay 15 GOLD stay, the others go back 2", async function () {
+  it("storm: players who pay 15 GOLD stay, the others go back 90 m", async function () {
     await reachEvent("storm");
     const [a, b] = [await bal(p[0]), await bal(p[1])];
     await storm([true, false, false]); // alice pays
-    expect((await room()).position.map(Number)).to.deep.eq([234, 195, 159]);
+    expect((await room()).position.map(Number)).to.deep.eq([234, 177, 165]); // bob 267 - 90, carol 255 - 90
     expect(await phase()).to.eq(PHASE.Racing);
     expect(await bal(p[0])).to.eq(a - 15);
     expect(await bal(p[1])).to.eq(b);
@@ -294,7 +294,7 @@ describe("BoatRace V5 (GOLD = ERC-7984 token)", function () {
     await time.increase(100);
     await (await game.forceStorm(id)).wait();
     await finalizeStorm();
-    expect((await room()).position.map(Number)).to.deep.eq([234, 195, 159]);
+    expect((await room()).position.map(Number)).to.deep.eq([234, 177, 165]); // bob 267 - 90, carol 255 - 90
   });
 
   it("full game ends when 2 boats arrive (whatever events are drawn)", async function () {
@@ -335,7 +335,7 @@ describe("BoatRace V5 (GOLD = ERC-7984 token)", function () {
     const loser = await game.getEncryptedLoser(id);
     const res = await fhevm.publicDecrypt([loser]);
     await (await game.finalizePirates(id, res.abiEncodedClearValues, res.decryptionProof)).wait();
-    expect(Number((await room()).position[2])).to.eq(159); // carol: 249 - 90
+    expect(Number((await room()).position[2])).to.eq(165); // carol: 255 - 90
   });
 
   it("a new game resets everybody to the starting amount: leftovers vanish", async function () {

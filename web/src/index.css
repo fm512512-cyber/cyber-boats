@@ -234,10 +234,12 @@ button.chip:hover:not(:disabled),
 }
 .col-body { flex: 1; }
 .col-start .col-body { background: linear-gradient(90deg, rgba(45, 255, 168, 0.16), transparent); }
-.col-finish .col-body {
-  background:
-    repeating-conic-gradient(rgba(45, 255, 168, 0.95) 0% 25%, rgba(0, 12, 10, 0.95) 0% 50%) 50% / 14px 14px;
-  box-shadow: 0 0 22px rgba(45, 255, 168, 0.6);
+.col-finish .col-body { position: relative; background: linear-gradient(90deg, transparent, rgba(45, 255, 168, 0.08), transparent); }
+/* the finish line itself: a narrow checkered strip in the middle of the last column */
+.col-finish .col-body::before {
+  content: ""; position: absolute; top: 0; bottom: 0; left: 30%; right: 30%;
+  background: repeating-conic-gradient(rgba(45, 255, 168, 0.95) 0% 25%, rgba(0, 12, 10, 0.95) 0% 50%) 50% 0 / 10px 10px;
+  box-shadow: 0 0 14px rgba(45, 255, 168, 0.55);
 }
 .col-finish .col-head { color: #021410; background: var(--neon-g); justify-content: center; padding: 0; font-weight: 700; }
 .boat-layer { position: absolute; left: 0; right: 0; top: 26px; bottom: 0; z-index: 2; display: flex; flex-direction: column; pointer-events: none; }
@@ -248,7 +250,7 @@ button.chip:hover:not(:disabled),
   background: radial-gradient(circle, rgba(255, 196, 71, 0.9) 0 1.4px, transparent 1.8px) 0 50% / 22px 2px repeat-x;
   filter: drop-shadow(0 0 3px rgba(255, 196, 71, 0.8));
 }
-.boat { position: absolute; top: 0; bottom: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; transition: left 1.6s cubic-bezier(0.3, 0.9, 0.3, 1); }
+.boat { position: absolute; top: 0; bottom: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; transition: left 1.6s cubic-bezier(0.3, 0.9, 0.3, 1); } /* keep in sync with BOAT_MOVE_MS (useReplay.ts) */
 .boat-icon { position: relative; z-index: 1; animation: bob 3.2s ease-in-out infinite; filter: drop-shadow(0 6px 4px rgba(0, 0, 0, 0.65)); }
 .boat-wake { position: absolute; right: 50%; top: 50%; width: 140%; height: 2px; margin-top: -3px; opacity: 0.8; filter: blur(0.6px); }
 .boat-meters { position: relative; z-index: 1; font-size: 0.6rem; font-weight: 700; color: #fff; text-shadow: 0 0 6px var(--neon-g); white-space: nowrap; }

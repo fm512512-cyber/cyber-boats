@@ -4,9 +4,7 @@ pragma solidity ^0.8.24;
 import {FHE, euint8, euint64, ebool, externalEuint8, externalEuint64} from "@fhevm/solidity/lib/FHE.sol";
 import {ZamaEthereumConfig} from "@fhevm/solidity/config/ZamaConfig.sol";
 
-/// @title BoatRace V5 - 3-player multi-room race. Boat choices are encrypted and revealed together;
-///        pirate-event bids and gold balances stay encrypted (FHE). Absent players cannot block a room.
-/// Minimal view of the GOLD token (ERC-7984, OpenZeppelin) used by the game.
+/// @notice Minimal view of the GOLD token (ERC-7984, OpenZeppelin) used by the game.
 interface IGoldToken {
     function mintTo(address to, uint64 amount) external;
 
@@ -17,8 +15,11 @@ interface IGoldToken {
     function confidentialTransfer(address to, euint64 amount) external returns (euint64);
 }
 
+/// @title BoatRace V6 - 3-player multi-room race on Zama FHEVM.
+/// @notice Boat choices are encrypted and revealed together; event bids and GOLD balances stay encrypted (FHE).
+///         Absent players cannot block a room: every waiting phase has a timeout anyone can trigger.
 contract BoatRace is ZamaEthereumConfig {
-
+    // ------------------------------------------------------------------ errors
     error AlreadyBid();
     error AlreadyChose();
     error AlreadyInAnotherRoom();
@@ -38,6 +39,8 @@ contract BoatRace is ZamaEthereumConfig {
     error NotRacing();
     error WaitForAllBidsOrTimeout();
     error WaitForAllChoicesOrTimeout();
+
+    // ------------------------------------------------------------------ game rules
     enum Phase {
         Joining,
         BoatPicking, // everybody picks a boat at the same time, choices are encrypted
@@ -59,10 +62,10 @@ contract BoatRace is ZamaEthereumConfig {
     uint16 public constant PIRATE_DAMAGE = 90; // meters lost by the lowest pirate bidder
     uint16 public constant PIRATE_DAMAGE_ARMORED = 35; // ... only 35 m for the Battleship
     // Boat speeds, in meters per turn
-    uint16 public constant SPEED_BIG_SAIL = 105;
-    uint16 public constant SPEED_ARMORED = 92;
+    uint16 public constant SPEED_BIG_SAIL = 99;
+    uint16 public constant SPEED_ARMORED = 94;
     uint16 public constant SPEED_MERCHANT = 88; // + MERCHANT_INCOME GOLD per turn
-    uint16 public constant SPEED_CANNON = 83;
+    uint16 public constant SPEED_CANNON = 85;
     uint16 public constant CANNON_PUSH = 10; // meters: every turn each Cannon pushes the other boats back
     uint8 public constant EVENT_COUNT = 3; // 0 = pirates, 1 = storm, 2 = hackathon
     uint16 public constant HACK_BOOST = 80; // meters won by the highest bidder

@@ -29,9 +29,8 @@ export default function App() {
       .catch(() => {});
   }, []);
 
-  useEffect(() => {
-    if (wallet.address) preloadFhe(wallet.address);
-  }, [wallet.address]);
+  // Start the FHE worker early: the encryption engine loads in the background while the player is in the lobby.
+  useEffect(() => preloadFhe(), []);
 
   useEffect(() => {
     const onHash = () => setRoomId(readHash());

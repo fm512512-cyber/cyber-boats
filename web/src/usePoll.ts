@@ -8,7 +8,7 @@ type Options<T> = {
   background?: boolean;
 };
 
-/** Relit une donnée de la blockchain toutes les `ms` millisecondes (jamais deux lectures en même temps). */
+/** Re-reads chain data every `ms` milliseconds (never two reads at the same time). */
 export function usePoll<T>(fn: () => Promise<T>, ms: number, deps: unknown[], opts: Options<T> = {}) {
   const [data, setData] = useState<T | null>(null);
   const [error, setError] = useState<string | null>(null);

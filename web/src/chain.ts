@@ -2,8 +2,8 @@ import { Contract, JsonRpcProvider } from "ethers";
 import { CONTRACT_ADDRESS, RPC_URL, SEPOLIA, TOKEN_ADDRESS } from "./config";
 import { BOATRACE_ABI, TOKEN_ABI } from "./abi";
 
-// Lectures (sans signature) via un nœud Sepolia public : toujours frais.
-// Le wallet de session envoie aussi ses transactions par ce nœud.
+// Read-only calls go through one Sepolia RPC node (never cached, always fresh).
+// The session wallet also sends its transactions through this node.
 const provider = new JsonRpcProvider(RPC_URL, SEPOLIA.chainId, {
   staticNetwork: true,
   cacheTimeout: -1,
