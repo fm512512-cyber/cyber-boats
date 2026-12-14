@@ -1,9 +1,9 @@
 import { Contract, Wallet, id as keccakId, parseEther } from "ethers";
 import type { Signer } from "ethers";
 import { BOATRACE_ABI, TOKEN_ABI } from "./abi";
-import { readProvider, readToken } from "./chain";
+import { readContract, readProvider, readToken } from "./chain";
 import { CONTRACT_ADDRESS, TOKEN_ADDRESS } from "./config";
-import { SessionWallet } from "./sessionWallet";
+import { SessionWallet, sendConfirmed } from "./sessionWallet";
 
 /**
  * AI players ("bots"). No contract change: a bot is just another throwaway session wallet, created and
@@ -131,13 +131,34 @@ async function fundBot(bot: Bot, human: Signer | null) {
   // Fallback: lend gas from your own session wallet, but only if it keeps enough to play itself.
   const mine = human ? await readProvider.getBalance(await human.getAddress()) : 0n;
   if (!human || mine < HUMAN_KEEPS + FALLBACK_GAS) throw new Error("No gas available for the AI player (faucet unavailable). Retry in a minute.");
-  await (await human.sendTransaction({ to: bot.wallet.address, value: FALLBACK_GAS })).wait();
+  const funded = async () => (await readProvider.getBalance(bot.wallet.address)) >= LOW_GAS;
+  if (human instanceof SessionWallet) {
+    await sendConfirmed(human, (o) => human.sendTransaction({ ...o, to: bot.wallet.address, value: FALLBACK_GAS }), {
+      done: funded,
+    });
+  } else {
+    await (await human.sendTransaction({ to: bot.wallet.address, value: FALLBACK_GAS })).wait();
+  }
 }
 
 async function approveGold(bot: Bot) {
-  if (await readToken.isOperator(bot.wallet.address, CONTRACT_ADDRESS)) return;
   const until = Math.floor(Date.now() / 1000) + OPERATOR_DAYS * 86400;
-  await (await bot.token.setOperator(CONTRACT_ADDRESS, until)).wait();
+  await sendConfirmed(bot.wallet, (o) => bot.token.setOperator(CONTRACT_ADDRESS, until, o), {
+    done: () => readToken.isOperator(bot.wallet.address, CONTRACT_ADDRESS),
+  });
+}
+
+const isSeated = async (roomId: number, addr: string) => {
+  const room = await readContract.getRoom(roomId);
+  return (room.players as string[]).some((p) => p.toLowerCase() === addr.toLowerCase());
+};
+
+/** Sends joinRoom and makes sure it is mined (re-sent with higher fees if a node drops it). */
+async function joinSeat(bot: Bot, roomId: number, label: string, status: (s: string) => void) {
+  await sendConfirmed(bot.wallet, (o) => bot.game.joinRoom(roomId, o), {
+    done: () => isSeated(roomId, bot.wallet.address),
+    onRetry: (n) => status(`${label} is taking its seat… (network slow, retry ${n})`),
+  });
 }
 
 /** Gets `count` bots ready (gas + GOLD approval) in parallel, then seats them one by one (the last one starts the game). */
@@ -151,11 +172,13 @@ export async function addBotsAndStart(roomId: number, count: number, human: Sign
     }));
     for (let i = 0; i < bots.length; i++) {
       let bot = bots[i];
-      status(`AI ${i + 1} is taking its seat…`);
+      const label = `AI ${i + 1}`;
+      status(`${label} is taking its seat…`);
       register(roomId, bot.key);
       try {
-        await (await bot.game.joinRoom(roomId)).wait();
+        await joinSeat(bot, roomId, label, status);
       } catch (e) {
+        if (await isSeated(roomId, bot.wallet.address).catch(() => false)) continue; // got through after all
         unregister(roomId, bot.key);
         const data = String((e as { data?: string }).data ?? (e as { info?: { error?: { data?: string } } }).info?.error?.data ?? "");
         if (!data.startsWith(ALREADY_IN_ROOM)) throw e;
@@ -166,7 +189,7 @@ export async function addBotsAndStart(roomId: number, count: number, human: Sign
         await fundBot(bot, human);
         await approveGold(bot);
         register(roomId, bot.key);
-        await (await bot.game.joinRoom(roomId)).wait();
+        await joinSeat(bot, roomId, label, status);
       }
     }
   } catch (e) {

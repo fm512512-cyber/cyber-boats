@@ -1,5 +1,5 @@
 import { Wallet } from "ethers";
-import type { TransactionRequest, TransactionResponse } from "ethers";
+import type { Overrides, TransactionRequest, TransactionResponse } from "ethers";
 import { readProvider } from "./chain";
 
 /**
@@ -58,18 +58,83 @@ export class SessionWallet extends Wallet {
   }
 
   async #sendNow(tx: TransactionRequest): Promise<TransactionResponse> {
-    const pending = await readProvider.getTransactionCount(this.address, "pending");
-    let nonce = pending;
-    try {
-      const saved = JSON.parse(readStore(nonceKey(this.address)) ?? "null") as { next: number; at: number } | null;
-      if (saved && saved.next > pending && Date.now() - saved.at < NONCE_TRUST_MS) nonce = saved.next;
-    } catch {
-      /* ignore a corrupted entry */
-    }
+    // An explicit nonce (see sendConfirmed) replaces a transaction that is stuck with that nonce.
+    const nonce = tx.nonce != null ? Number(tx.nonce) : await this.#nextNonce();
     const res = await super.sendTransaction({ ...tx, nonce });
     writeStore(nonceKey(this.address), JSON.stringify({ next: nonce + 1, at: Date.now() }));
     return res;
   }
+
+  async #nextNonce(): Promise<number> {
+    const pending = await readProvider.getTransactionCount(this.address, "pending");
+    try {
+      const saved = JSON.parse(readStore(nonceKey(this.address)) ?? "null") as { next: number; at: number } | null;
+      if (saved && saved.next > pending && Date.now() - saved.at < NONCE_TRUST_MS) return saved.next;
+    } catch {
+      /* ignore a corrupted entry */
+    }
+    return pending;
+  }
+}
+
+// ---------------------------------------------------------------- confirmed sends
+const CONFIRM_TIMEOUT_MS = 45_000;
+
+/**
+ * Sends a transaction and waits until it is mined. Public nodes sometimes drop a transaction or keep it pending
+ * forever: after `timeoutMs` the SAME nonce is sent again with doubled fees, which replaces the stuck one.
+ * `done()` checks onchain whether the wanted effect already happened (e.g. "the bot is seated"), so a transaction
+ * that was mined late is never sent twice. Throws a clear error if nothing got through after `tries` attempts.
+ */
+export async function sendConfirmed(
+  wallet: SessionWallet,
+  send: (overrides: Overrides) => Promise<TransactionResponse>,
+  opts: { done?: () => Promise<boolean>; tries?: number; timeoutMs?: number; onRetry?: (attempt: number) => void } = {},
+): Promise<void> {
+  const { done, tries = 3, timeoutMs = CONFIRM_TIMEOUT_MS, onRetry } = opts;
+  const sent: string[] = []; // every hash sent so far: one of them may be mined late
+  const finished = async () => {
+    for (const h of sent) if ((await readProvider.getTransactionReceipt(h).catch(() => null))?.status === 1) return true;
+    return !!done && (await done().catch(() => false));
+  };
+  for (let attempt = 0; attempt < tries; attempt++) {
+    if (await finished()) return;
+    let overrides: Overrides = {};
+    if (attempt > 0) {
+      onRetry?.(attempt);
+      const fee = await readProvider.getFeeData();
+      const bump = 2n ** BigInt(attempt);
+      overrides = {
+        nonce: await readProvider.getTransactionCount(wallet.address, "latest"),
+        ...(fee.maxFeePerGas && fee.maxPriorityFeePerGas
+          ? { maxFeePerGas: fee.maxFeePerGas * bump, maxPriorityFeePerGas: fee.maxPriorityFeePerGas * bump }
+          : { gasPrice: (fee.gasPrice ?? 0n) * bump }),
+      };
+    }
+    try {
+      const tx = await send(overrides);
+      sent.push(tx.hash);
+      const receipt = await readProvider.waitForTransaction(tx.hash, 1, timeoutMs);
+      if (receipt?.status === 1) return;
+      if (receipt) throw new Error("The transaction was reverted.");
+    } catch (e) {
+      // Timeout, dropped or replaced transaction, nonce race: check and try again. A real refusal is thrown.
+      const code = (e as { code?: string }).code;
+      const msg = String((e as Error)?.message ?? "");
+      const retryable =
+        code === "TIMEOUT" ||
+        code === "NONCE_EXPIRED" ||
+        code === "REPLACEMENT_UNDERPRICED" ||
+        code === "TRANSACTION_REPLACED" ||
+        code === "NETWORK_ERROR" ||
+        code === "SERVER_ERROR" ||
+        /already known|nonce too low|underpriced|timeout/i.test(msg);
+      if (!retryable) throw e;
+      console.warn(`Transaction not confirmed (attempt ${attempt + 1}/${tries}), retrying:`, e);
+    }
+  }
+  if (await finished()) return;
+  throw new Error("The Sepolia network is slow right now: the transaction was not confirmed. Please try again.");
 }
 
 /** Loads this browser's session wallet, or creates one the first time. */
