@@ -1,16 +1,35 @@
-# Cyber-boats — an encrypted regatta on Zama FHEVM
+<p align="center">
+  <img src="docs/banner.svg" alt="Cyber-boats — encrypted regatta on Zama FHEVM" width="100%">
+</p>
 
-> **Secret bids. Hidden fleet. 3 players, 1 chain, zero peeking.**
-> A 3-player boat race played entirely onchain (Sepolia), where every strategic decision stays encrypted with
-> Fully Homomorphic Encryption. Built for the Zama Developer Program — Season 5 (game track).
+<h1 align="center">▶ Play Cyber-Boats now</h1>
+
+<p align="center">
+  <a href="https://YOUR-VERCEL-URL"><b>https://YOUR-VERCEL-URL</b></a>
+</p>
+
+<p align="center">
+  <a href="https://YOUR-VERCEL-URL"><img alt="Play now" src="https://img.shields.io/badge/%E2%96%B6%20PLAY%20NOW-2dffa8?style=for-the-badge&labelColor=020809"></a>
+  <img alt="Zama FHEVM" src="https://img.shields.io/badge/Zama-FHEVM-2dffa8?style=for-the-badge&labelColor=020809">
+  <img alt="Sepolia" src="https://img.shields.io/badge/network-Sepolia-35d8ff?style=for-the-badge&labelColor=020809">
+  <img alt="ERC-7984" src="https://img.shields.io/badge/GOLD-ERC--7984-ffc447?style=for-the-badge&labelColor=020809">
+  <img alt="Tests" src="https://img.shields.io/badge/tests-24%20passing-2dffa8?style=for-the-badge&labelColor=020809">
+</p>
+
+<p align="center">
+  <b>Secret bids. Hidden fleet. 3 players, 1 chain, zero peeking.</b><br>
+  A 3-player boat race played entirely onchain (Sepolia), where every strategic decision stays encrypted with
+  Fully Homomorphic Encryption.<br>Built for the Zama Developer Program — Season 5 (game track).
+</p>
+
+---
 
 | | |
 |---|---|
-| **Play** | `https://YOUR-VERCEL-URL` |
-| **Video (3 min)** | `https://YOUR-VIDEO-LINK` |
-| **X thread** | `https://YOUR-X-LINK` |
-| **BoatRace (game)** | [`0x998dD98Fb7971C54Aeca5799aB80E917e9e47d65`](https://sepolia.etherscan.io/address/0x998dD98Fb7971C54Aeca5799aB80E917e9e47d65#code) |
-| **GoldToken (ERC-7984)** | [`0x3C8a4e9403eA0Dc3a6E4f7dDe4900872AC3E1af1`](https://sepolia.etherscan.io/address/0x3C8a4e9403eA0Dc3a6E4f7dDe4900872AC3E1af1#code) |
+| 🎬 **Video (3 min)** | `https://YOUR-VIDEO-LINK` |
+| 🐦 **X thread** | `https://YOUR-X-LINK` |
+| ⛵ **BoatRace (game)** | [`0x998dD98Fb7971C54Aeca5799aB80E917e9e47d65`](https://sepolia.etherscan.io/address/0x998dD98Fb7971C54Aeca5799aB80E917e9e47d65#code) |
+| 🪙 **GoldToken (ERC-7984)** | [`0x3C8a4e9403eA0Dc3a6E4f7dDe4900872AC3E1af1`](https://sepolia.etherscan.io/address/0x3C8a4e9403eA0Dc3a6E4f7dDe4900872AC3E1af1#code) |
 
 No wallet extension needed: open the page, click **Start playing**, and a session wallet is created and funded with
 Sepolia gas for you. Add AI players to start a race alone.
