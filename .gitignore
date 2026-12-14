@@ -1,1 +1,8 @@
-﻿.env*n!.env.examplennode_modules/ndist/n.vercel/nartifacts/ncache/ntypes/ndeployments/localhost/
+.env*
+!.env.example
+node_modules/
+dist/
+.vercel/
+artifacts/
+cache/
+types/
