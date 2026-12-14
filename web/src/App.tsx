@@ -81,7 +81,7 @@ export default function App() {
           <p className="mt-3" style={{ color: "var(--text-soft)" }}>
             Secret bids. Hidden fleet. 3 players, 1 chain, zero peeking.
             <br />
-            Powered by Zama FHE.
+            Built with Zama FHE technology.
           </p>
 
           <div className="mt-8">
