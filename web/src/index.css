@@ -1,7 +1,7 @@
 @import url("https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&family=Oxanium:wght@500;700;800&display=swap");
 @import "tailwindcss";
 
-/* =====================  CY-BOATS THEME: change the colors here  ===================== */
+/* =====================  CYBER-BOATS THEME: change the colors here  ===================== */
 :root {
   --bg0: #020809;
   --bg1: #041a1c;
@@ -415,4 +415,33 @@ button.chip:hover:not(:disabled),
 .board-track { contain: paint; }
 @media (prefers-reduced-motion: reduce) {
   .ocean-glint, .ocean-current, .ocean-streak, .ocean-data, .ocean-caustics, .boat-icon { animation: none !important; }
+}
+
+/* =====================  decorative race under the menus (DemoRace)  ===================== */
+.demo-race {
+  position: relative; z-index: 1; margin: 28px auto 0; width: min(100%, 980px); padding: 18px 0 8px; overflow: hidden;
+  border: 1px solid rgba(45, 255, 168, 0.18); border-radius: 6px;
+  background: linear-gradient(180deg, rgba(1, 11, 13, 0.85), rgba(4, 35, 38, 0.85));
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent);
+}
+.demo-finish {
+  position: absolute; top: 0; bottom: 0; right: 9%; width: 8px; opacity: 0.7;
+  background: repeating-conic-gradient(rgba(45, 255, 168, 0.9) 0% 25%, transparent 0% 50%) 0 0 / 8px 8px;
+}
+.demo-lane { position: relative; height: 36px; }
+.demo-lane:has(.demo-bubble) { z-index: 1; } /* the bubble stays above the other lanes */
+.demo-lane + .demo-lane { border-top: 1px dashed rgba(53, 216, 255, 0.1); }
+/* the runner spans the lane, so translateX(%) moves the boat along the whole lane */
+.demo-runner { position: absolute; inset: 0 12% 0 3%; transition: transform 1.6s cubic-bezier(0.3, 0.9, 0.3, 1); will-change: transform; }
+.demo-boat { position: absolute; left: 0; top: 50%; transform: translateY(-50%); display: inline-flex; filter: drop-shadow(0 0 6px currentColor); }
+.demo-bubble {
+  position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); margin-bottom: 2px; padding: 1px 7px;
+  font-size: 0.62rem; font-weight: 700; white-space: nowrap; color: #021410; background: var(--neon-g); border-radius: 8px;
+  animation: demo-bubble 2.6s ease-out forwards;
+}
+@keyframes demo-bubble { 0% { opacity: 0; transform: translate(-50%, 4px); } 12%, 75% { opacity: 1; transform: translate(-50%, 0); } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .demo-runner { transition: none; }
+  .demo-bubble { animation: none; }
 }

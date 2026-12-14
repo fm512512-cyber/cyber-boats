@@ -1,6 +1,6 @@
-# CLAUDE.md — Cyber Boats (Cy-Boats)
+# CLAUDE.md — Cyber-boats
 
-Jeu de course de bateaux multijoueur (3 joueurs) on-chain sur **Sepolia**, avec données confidentielles via **Zama FHEVM** et une monnaie de jeu confidentielle **GOLD (ERC-7984)**. Nom interne du token : « PlunderBound Gold » ; nom affiché du jeu : « CY-BOATS ».
+Jeu de course de bateaux multijoueur (3 joueurs) on-chain sur **Sepolia**, avec données confidentielles via **Zama FHEVM** et une monnaie de jeu confidentielle **GOLD (ERC-7984)**. Nom interne du token : « PlunderBound Gold » ; nom affiché du jeu : « Cyber-boats » (titre « CYBER-BOATS »).
 
 ## Architecture
 
@@ -23,6 +23,7 @@ cyber-boats/            ← racine du dépôt git (seul .gitattributes à la rac
         ├── fhe.ts          client FHE : file de priorité (joueur avant IA) + RPC vers le worker
         ├── fhe.worker.ts   Web Worker qui exécute TOUT le relayer-sdk Zama (WASM TFHE/KMS, preuves ZK, userDecrypt, publicDecrypt)
         ├── fhe.protocol.ts types des messages page ↔ worker
+        ├── components/DemoRace.tsx  course décorative sous l'accueil, la liste des salles et la salle d'attente
         ├── bots.ts / useBots.ts  joueurs IA (wallets de session générés dans le navigateur, pilotés par l'onglet hôte)
         ├── usePoll.ts      polling de l'état on-chain (pas d'abonnement aux events sauf useReplay)
         ├── useReplay.ts    rejoue les 3 tours d'un advanceTurns via les events TurnAdvanced
@@ -41,7 +42,7 @@ Seul backend : la fonction Vercel `web/api/fund.ts` (robinet de gas). Le fronten
 - **Choix du bateau** (chiffré, simultané, doublons autorisés) : `chooseBoat(id, boatEnc, augEnc, proof)` en UNE tx avec les augmentations. Valeur invalide → Big Sail. Absents : `forceReveal` après deadline → Big Sail (valeur `0 + 4*seat` pour garder des handles distincts, retirée par `% 4`).
 - **Bateaux** (id : nom front / vitesse m/tour) : 0 Big Sail « Neon Sail » 99 ; 1 Armored « Firewall » 94 (pirates −35 m au lieu de −90) ; 2 Merchant « Hash Trader » 88 (+3 GOLD mintés/tour) ; 3 Cannon « Pulse Cannon » 85 (repousse les autres de 10 m/tour).
 - **Augmentations secrètes** (masque de bits chiffré, jamais révélé, payées en GOLD tout-ou-rien) : 1 Gambler « Lucky Hash » 6 GOLD (+5 GOLD si mise strictement au milieu) ; 2 Thief « Data Thief » 14 GOLD (vole 20 % de la somme des 2 autres mises) ; 4 Survivor « Failsafe » 5 GOLD (+20 % sur la mise si dernier). Payouts Gambler/Thief appliqués après pirates ET hackathon (`_payAugments`).
-- **Course** : piste 1000 m ; `advanceTurns` = 1 tx qui joue 3 tours (events `TurnAdvanced`), puis lance la roulette. Fin quand 2 bateaux arrivés (`MAX_ARRIVALS = 2`), égalité même tour → siège le plus bas d'abord.
+- **Course** : piste 1000 m ; `advanceTurns` = 1 tx qui joue 3 tours (events `TurnAdvanced`), puis lance la roulette. Fin quand 2 bateaux arrivés (`MAX_ARRIVALS = 2`), plusieurs arrivées au même tour → celui qui était devant avant le tour d'abord, puis le siège le plus bas.
 - **Roulette** : `FHE.randEuint8()` on-chain → déchiffrement public → `finalizeRoulette` ; `% 3` : 0 = Cyber-Pirates, 1 = Ion Storm, 2 = Hackathon. `ROULETTE_WAIT = 18 s` (laisse le front rejouer les tours).
 - **Pirates** : mises GOLD chiffrées (`placeBid`), la plus basse recule de 90 m (35 m si Armored). Égalités : le premier enchérisseur gagne. Mise non finançable → compte comme 0. Seul le perdant est révélé.
 - **Hackathon** : mêmes mises ; plus haute +80 m, la mise du milieu **récupère le montant de la plus haute** (transfert chiffré), plus basse −20 m. Rangs révélés.
@@ -78,7 +79,7 @@ Phases (enum, indices utilisés en dur côté front) : 0 Joining, 1 BoatPicking,
 ## Tests, déploiement, Sepolia
 
 - Tests mock (`fhevm.isMock`) : `test/BoatRace.ts` (~23 cas : GOLD, boats, roulette, pirates, augmentations, hackathon, tempête, timeouts, stats, salles). Les tests Sepolia (`*Sepolia.ts`) sont skippés en mock et nécessitent un déploiement existant (`deployments.get`) + des comptes financés (le test envoie 0.005 ETH aux comptes 1 et 2).
-- Déploiement : `hardhat-deploy` ; tag `BoatRace` (id `deploy_boatRace_v6_final`) déploie GoldToken puis BoatRace(gold) puis `setMinter(race, true)`. Le dossier `deployments/` est gitignoré. Changer `func.id` pour forcer un redéploiement.
+- Déploiement : `hardhat-deploy` ; tag `BoatRace` (id `deploy_boatRace_v6_1`) déploie GoldToken puis BoatRace(gold) puis `setMinter(race, true)`. Le dossier `deployments/` est gitignoré. Changer `func.id` pour forcer un redéploiement.
 - Config : Solidity 0.8.27, optimizer runs=1, evmVersion cancun, typechain → `types/` (ethers-v6). Réseaux : hardhat (31337), anvil (localhost:8545), sepolia (11155111, via Infura).
 - Variables Hardhat (`npx hardhat vars`) : `MNEMONIC`, `INFURA_API_KEY`, `ETHERSCAN_API_KEY` (des valeurs de repli publiques/factices existent dans la config). Ne jamais lire, afficher ni committer leurs valeurs.
 - Adresses Sepolia actuelles : dans `web/src/config.ts` (`CONTRACT_ADDRESS`, `TOKEN_ADDRESS`). Après redéploiement : mettre à jour ces deux adresses.

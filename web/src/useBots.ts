@@ -46,7 +46,7 @@ export function useBots(room: RoomData | null) {
               await action();
             } catch (e) {
               console.warn(`AI ${seat + 1} could not play (${step}), retrying soon:`, e);
-              window.setTimeout(() => busy.current.delete(tag), 8000);
+              window.setTimeout(() => busy.current.delete(tag), 5000);
             }
           }, delayMs),
         );
@@ -55,7 +55,7 @@ export function useBots(room: RoomData | null) {
       // Boat: random, no augmentation, encrypted like a human's choice.
       if (room.phase === 1 && !bit(room.pickMask)) {
         const wait = Math.max(0, room.startAt * 1000 - Date.now());
-        run("pick", wait + randInt(5000, 25000), async () => {
+        run("pick", wait + randInt(2000, 8000), async () => {
           const boat = randInt(0, 3);
           await withRetry(async () => {
             const enc = await encryptChoices(addr, boat, 0, "bot");
@@ -68,8 +68,8 @@ export function useBots(room: RoomData | null) {
       const isEvent = room.phase === 4 || room.phase === 8 || room.phase === 10;
       if (isEvent && !bit(room.bidMask)) {
         const step = `ev:${room.phase}:${room.turn}`;
-        // "thinking" time like a human: quicker for the storm (45 s timer) than for bids (150 s)
-        const delay = room.phase === 8 ? randInt(4000, 18000) : randInt(6000, 30000);
+        // short "thinking" time so bots don't all answer at the same instant (encryption itself adds a few seconds)
+        const delay = room.phase === 8 ? randInt(2000, 6000) : randInt(3000, 10000);
         run(step, delay, async () => {
           const s = loadState(room.id, addr);
           const mood = botMood(s);

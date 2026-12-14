@@ -14,5 +14,5 @@ const func: DeployFunction = async function (hre: HardhatRuntimeEnvironment) {
   console.log(`BoatRace contract:  `, race.address);
 };
 export default func;
-func.id = "deploy_boatRace_v6_final"; // change this id to force a fresh deployment
+func.id = "deploy_boatRace_v6_1"; // change this id to force a fresh deployment
 func.tags = ["BoatRace"];

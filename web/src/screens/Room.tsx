@@ -1,5 +1,6 @@
 import { useState } from "react";
 import type { Contract } from "ethers";
+import DemoRace from "../components/DemoRace";
 import GoldBar from "../components/GoldBar";
 import { readContract } from "../chain";
 import { notOlder, parseRoom } from "../types";
@@ -38,6 +39,7 @@ export default function Room({ contract, token, me, roomId, onBack }: Props) {
       {room.phase === 0 ? (
         <div className="pb-28 pt-12">
           <WaitingRoom contract={contract} room={room} me={me} onBack={onBack} />
+          <DemoRace />
         </div>
       ) : (
         <Game contract={contract} me={me} room={room} gold={gold} onBack={onBack} />

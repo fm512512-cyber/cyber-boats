@@ -214,7 +214,7 @@ export function Lock({ size = 16 }: { size?: number }) {
   );
 }
 
-/** Cy-Boats mark: hexagon with a wave. */
+/** Cyber-boats mark: hexagon with a wave. */
 export function Logo({ size = 32 }: { size?: number }) {
   return (
     <svg viewBox="0 0 40 40" width={size} height={size} className="neon-svg" style={{ color: "#2dffa8" }} aria-hidden="true">

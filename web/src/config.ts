@@ -1,6 +1,6 @@
 // Deployed contracts (Sepolia). Update both addresses after a redeploy (printed by `npx hardhat deploy`).
 // Address of the BoatRace game contract.
-export const CONTRACT_ADDRESS = "0xB77E9B319970A2418e6e1518A0772Dd812B22A92";
+export const CONTRACT_ADDRESS = "0x998dD98Fb7971C54Aeca5799aB80E917e9e47d65";
 
 // Address of the GOLD token (ERC-7984), printed by the deploy script next to the BoatRace address.
 export const TOKEN_ADDRESS = "0x3C8a4e9403eA0Dc3a6E4f7dDe4900872AC3E1af1";

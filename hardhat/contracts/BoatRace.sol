@@ -442,19 +442,25 @@ contract BoatRace is ZamaEthereumConfig {
     }
 
     function _moveBoats(Room storage r) private {
+        uint16[3] memory before = r.position;
         for (uint8 a = 0; a < PLAYERS; a++) {
             if (r.arrived[a]) continue;
             r.position[a] += _speed(r.boatOf[a]);
             if (r.boatOf[a] == MERCHANT) gold.mintTo(r.players[a], MERCHANT_INCOME);
         }
 
-        // Arrivals (same-turn ties: lower seat first). A boat that arrives cannot be pushed back any more.
-        for (uint8 a = 0; a < PLAYERS; a++) {
-            if (!r.arrived[a] && r.position[a] >= TRACK_LENGTH && r.arrivedCount < MAX_ARRIVALS) {
-                r.arrived[a] = true;
-                r.finishOrder[r.arrivedCount] = a;
-                r.arrivedCount++;
+        // Arrivals. When several boats cross the line in the same turn, the one that was ahead before the turn
+        // finishes first (then the lower seat). A boat that arrives cannot be pushed back any more.
+        while (r.arrivedCount < MAX_ARRIVALS) {
+            uint8 next = PLAYERS; // none
+            for (uint8 a = 0; a < PLAYERS; a++) {
+                if (r.arrived[a] || r.position[a] < TRACK_LENGTH) continue;
+                if (next == PLAYERS || before[a] > before[next]) next = a;
             }
+            if (next == PLAYERS) break;
+            r.arrived[next] = true;
+            r.finishOrder[r.arrivedCount] = next;
+            r.arrivedCount++;
         }
 
         // Cannon: every turn, all the other boats still racing go back CANNON_PUSH meters (one push per cannon).

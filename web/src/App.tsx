@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import CodeRain from "./components/CodeRain";
+import DemoRace from "./components/DemoRace";
 import Disclaimer from "./components/Disclaimer";
 import Lobby from "./screens/Lobby";
 import Room from "./screens/Room";
@@ -73,7 +74,7 @@ export default function App() {
           <div className="bob flex justify-center">
             <Logo size={74} />
           </div>
-          <h1 className="title flicker mt-3 text-6xl">CY-BOATS</h1>
+          <h1 className="title flicker mt-3 whitespace-nowrap text-4xl sm:text-5xl">CYBER-BOATS</h1>
           <p className="mt-3 text-sm uppercase tracking-[0.28em]" style={{ color: "var(--neon-c)", textShadow: "0 0 10px rgba(53,216,255,.7)" }}>
             Encrypted regatta
           </p>
@@ -99,6 +100,7 @@ export default function App() {
 
           <Disclaimer className="mt-8 text-left" />
         </motion.div>
+        <DemoRace />
       </div>
     );
   }
@@ -109,7 +111,7 @@ export default function App() {
       <CodeRain />
       <header className="fixed right-3 top-2 z-50 flex flex-col items-end gap-1">
         <button className="brand cursor-pointer" onClick={backToLobby}>
-          <Logo size={20} /> CY-BOATS
+          <Logo size={20} /> CYBER-BOATS
         </button>
         <button className="chip cursor-pointer text-xs" onClick={copyAddress} title="Copy your session wallet address">
           <span className="dot" /> {copied ? "Copied!" : short(wallet.address)}
@@ -142,6 +144,7 @@ export default function App() {
         {roomId === null ? (
           <div className="pb-28 pt-12">
             <Lobby contract={wallet.contract} token={wallet.token} me={wallet.address} onOpen={openRoom} />
+            <DemoRace />
           </div>
         ) : (
           <Room contract={wallet.contract} token={wallet.token} me={wallet.address} roomId={roomId} onBack={backToLobby} />

@@ -315,6 +315,43 @@ describe("BoatRace V6 (GOLD = ERC-7984 token)", function () {
     expect(Number(r.arrivedCount)).to.eq(2);
   });
 
+  it("same-turn arrivals: the boat that was ahead before the turn finishes first", async function () {
+    // Play full games until two boats cross the line in the same turn, then check the finish order.
+    for (let game_ = 0; game_ < 12; game_++) {
+      if (game_ > 0) {
+        await time.increase(700);
+        id = await newRoom();
+      }
+      await setupRace([BIG_SAIL, ARMORED, MERCHANT]);
+      let before: number[] = [];
+      while ((await phase()) !== PHASE.Finished) {
+        let last = (await room()).position.map(Number);
+        const receipt = await (await game.advanceTurns(id)).wait();
+        for (const log of receipt!.logs) {
+          const ev = game.interface.parseLog(log);
+          if (ev?.name !== "TurnAdvanced") continue;
+          before = last; // positions right before this turn
+          last = [Number(ev.args.p0), Number(ev.args.p1), Number(ev.args.p2)];
+        }
+        if ((await phase()) === PHASE.Roulette) {
+          await finalizeRoulette();
+          const ph = await phase();
+          if (ph === PHASE.PirateBidding) await pirates([1, 2, 3]);
+          else if (ph === PHASE.HackBidding) await hack([1, 2, 3]);
+          else await storm([false, false, false]);
+        }
+      }
+      const r = await room();
+      const [first, second] = [Number(r.finishOrder[0]), Number(r.finishOrder[1])];
+      if (before[first] < 1000 && before[second] < 1000) {
+        // both crossed during the last turn
+        expect(before[first]).to.be.gte(before[second]);
+        return;
+      }
+    }
+    this.skip(); // no same-turn finish happened (unlikely)
+  });
+
   it("absent picker: forceReveal after the timeout gives Big Sail", async function () {
     await choose(p[0], CANNON);
     await choose(p[1], MERCHANT);
