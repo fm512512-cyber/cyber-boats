@@ -1,9 +1,10 @@
 import { useEffect, useRef } from "react";
 import type { RoomData } from "./types";
-import { botBid, botPaysStorm, botTarget, loadState, makeBot, randInt, releaseRoomBots, roomBotKeys, saveState } from "./bots";
+import { botBid, botMood, botPaysStorm, estimateGold, loadState, makeBot, randInt, releaseRoomBots, roomBotKeys, saveState } from "./bots";
 import type { Bot } from "./bots";
-import { encryptBid, encryptChoices } from "./fhe";
-import { same } from "./utils";
+import { decryptMine, encryptBid, encryptChoices } from "./fhe";
+import { readToken } from "./chain";
+import { same, withRetry } from "./utils";
 
 /**
  * Plays for the AI players this browser added to the room. Called on every room refresh.
@@ -54,29 +55,46 @@ export function useBots(room: RoomData | null) {
       // Boat: random, no augmentation, encrypted like a human's choice.
       if (room.phase === 1 && !bit(room.pickMask)) {
         const wait = Math.max(0, room.startAt * 1000 - Date.now());
-        run("pick", wait + randInt(3000, 9000), async () => {
-          const enc = await encryptChoices(addr, randInt(0, 3), 0);
-          await (await b.game.chooseBoat(room.id, enc.boat, enc.augs, enc.proof)).wait();
+        run("pick", wait + randInt(5000, 25000), async () => {
+          const boat = randInt(0, 3);
+          await withRetry(async () => {
+            const enc = await encryptChoices(addr, boat, 0, "bot");
+            await (await b.game.chooseBoat(room.id, enc.boat, enc.augs, enc.proof)).wait();
+          }, ["AlreadyChose"]);
         });
       }
 
-      // Events: each bot follows its own secret spending plan (see bots.ts).
+      // Events: each bot decides from its own GOLD balance (decrypted for itself only) and its place in the race.
       const isEvent = room.phase === 4 || room.phase === 8 || room.phase === 10;
       if (isEvent && !bit(room.bidMask)) {
         const step = `ev:${room.phase}:${room.turn}`;
-        run(step, randInt(4000, 12000), async () => {
+        // "thinking" time like a human: quicker for the storm (45 s timer) than for bids (150 s)
+        const delay = room.phase === 8 ? randInt(4000, 18000) : randInt(6000, 30000);
+        run(step, delay, async () => {
           const s = loadState(room.id, addr);
-          const target = botTarget(s);
+          const mood = botMood(s);
+          let gold = estimateGold(s);
+          try {
+            const handle = String(await readToken.confidentialBalanceOf(addr));
+            if (!/^0x0+$/.test(handle)) gold = await decryptMine(b.wallet, handle, "bot");
+          } catch (e) {
+            console.warn(`AI ${seat + 1}: balance not readable, using an estimate`, e);
+          }
+          const x = { seat, gold, positions: room.position, arrived: room.arrived, boat: room.boatOf[seat], mood };
           const events = [...new Set([...s.events, step])];
           if (room.phase === 8) {
-            const pay = botPaysStorm({ ...s, target });
-            await (await b.game.stormChoose(room.id, pay)).wait();
-            saveState(room.id, addr, { ...s, target, events, toll: (s.toll ?? 0) + (pay ? 15 : 0) });
+            const pay = botPaysStorm(x);
+            await withRetry(async () => {
+              await (await b.game.stormChoose(room.id, pay)).wait();
+            }, ["AlreadyChose"]);
+            saveState(room.id, addr, { ...s, mood, events, toll: s.toll + (pay ? 15 : 0) });
           } else {
-            const value = botBid({ ...s, target, toll: s.toll ?? 0 }, Math.max(...room.position));
-            const enc = await encryptBid(addr, value);
-            await (await b.game.placeBid(room.id, enc.handle, enc.proof)).wait();
-            saveState(room.id, addr, { ...s, target, events, spent: s.spent + value });
+            const value = botBid(room.phase === 4 ? "pirates" : "hackathon", x);
+            await withRetry(async () => {
+              const enc = await encryptBid(addr, value, "bot");
+              await (await b.game.placeBid(room.id, enc.handle, enc.proof)).wait();
+            }, ["AlreadyBid"]);
+            saveState(room.id, addr, { ...s, mood, events, spent: s.spent + value });
           }
         });
       }

@@ -1,3 +1,5 @@
+import { memo } from "react";
+
 // Futuristic ocean, no wave lines: twinkling glints, short current dashes drifting by,
 // faint streams of hex code / binary, and a few light streaks. Everything is subtle on purpose.
 
@@ -31,7 +33,7 @@ const STREAMS = [
 ].map((s) => ({ ...s, text: stream() }));
 
 // Small glints that light up and fade, like light catching the surface.
-const GLINTS = Array.from({ length: 46 }, () => ({
+const GLINTS = Array.from({ length: 26 }, () => ({
   left: `${(rand() * 100).toFixed(2)}%`,
   top: `${(rand() * 100).toFixed(2)}%`,
   size: 1.5 + rand() * 2.5,
@@ -41,7 +43,7 @@ const GLINTS = Array.from({ length: 46 }, () => ({
 }));
 
 // Short current dashes drifting slowly to the left (the boats sail to the right).
-const CURRENTS = Array.from({ length: 26 }, () => ({
+const CURRENTS = Array.from({ length: 14 }, () => ({
   top: `${(4 + rand() * 92).toFixed(2)}%`,
   w: 14 + rand() * 46,
   dur: 14 + rand() * 18,
@@ -55,7 +57,7 @@ const STREAKS = [
   { top: "88%", dur: 11, delay: 8, w: 100 },
 ];
 
-export default function OceanLines() {
+function OceanLines() {
   return (
     <div className="ocean" aria-hidden="true">
       <div className="ocean-caustics" />
@@ -106,3 +108,6 @@ export default function OceanLines() {
     </div>
   );
 }
+
+// Static decoration: rendered once, never re-rendered by the game clock.
+export default memo(OceanLines);

@@ -32,6 +32,24 @@ export type RoomData = {
   finishOrder: number[];
 };
 
+const bits = (m: number) => ((m & 1) + ((m >> 1) & 1) + ((m >> 2) & 1)) as number;
+
+/**
+ * True if `next` is not older than `prev`. Every phase change, join or leave updates `updatedAt`; inside one phase
+ * the counters and masks only grow. A node lagging behind would otherwise make boats and phases jump back and forth.
+ */
+export function notOlder(prev: RoomData, next: RoomData): boolean {
+  if (prev.id !== next.id) return true;
+  if (next.updatedAt !== prev.updatedAt) return next.updatedAt > prev.updatedAt;
+  return (
+    next.turn >= prev.turn &&
+    next.playerCount >= prev.playerCount &&
+    next.roundCount >= prev.roundCount &&
+    bits(next.bidMask) >= bits(prev.bidMask) &&
+    bits(next.pickMask) >= bits(prev.pickMask)
+  );
+}
+
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export function parseRoom(id: number, r: any): RoomData {
   return {

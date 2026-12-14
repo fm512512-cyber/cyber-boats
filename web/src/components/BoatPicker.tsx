@@ -6,7 +6,7 @@ import { readContract } from "../chain";
 import { CONTRACT_ADDRESS } from "../config";
 import { encryptChoices, publicDecrypt } from "../fhe";
 import type { RoomData } from "../types";
-import { errMsg, same, SEAT_COLORS } from "../utils";
+import { errMsg, same, withRetry, SEAT_COLORS } from "../utils";
 import { AugmentIcon, BoatIcon, SeatGlyph } from "../icons";
 
 type Props = { contract: Contract; me: string; room: RoomData; now: number; gold: number | null };
@@ -21,7 +21,8 @@ export default function BoatPicker({ contract, me, room, now, gold }: Props) {
   const phase2At = useRef<number | null>(null);
 
   const mySeat = room.players.findIndex((p) => same(p, me));
-  const iPicked = mySeat >= 0 && (room.pickMask & (1 << mySeat)) !== 0;
+  const [sent, setSent] = useState<number | null>(null); // room id of a confirmed choice (survives stale refreshes)
+  const iPicked = mySeat >= 0 && ((room.pickMask & (1 << mySeat)) !== 0 || sent === room.id);
   const picks = SEATS.filter((s) => (room.pickMask & (1 << s)) !== 0).length;
   const waiting = now < room.startAt;
   const left = Math.max(0, room.deadline - now);
@@ -35,9 +36,13 @@ export default function BoatPicker({ contract, me, room, now, gold }: Props) {
     let iClosedThePhase = false;
     setBusy("Encrypting your choices in the browser…");
     try {
-      const { boat: b, augs: a, proof } = await encryptChoices(me, boat, augs);
-      setBusy("Sending your encrypted choices (≈ 20 s)…");
-      await (await contract.chooseBoat(room.id, b, a, proof)).wait();
+      await withRetry(async () => {
+        setBusy("Encrypting your choices in the browser…");
+        const { boat: b, augs: a, proof } = await encryptChoices(me, boat, augs);
+        setBusy("Sending your encrypted choices (≈ 20 s)…");
+        await (await contract.chooseBoat(room.id, b, a, proof)).wait();
+      }, ["AlreadyChose"]);
+      setSent(room.id);
       // The last confirmation closes the phase in the same transaction: its sender reveals the boats right away.
       iClosedThePhase = Number((await contract.getRoom(room.id)).phase) === 2;
       try {

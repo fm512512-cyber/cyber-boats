@@ -18,6 +18,7 @@ const stateKey = (roomId: number, addr: string) => `cyboats_botstate_v1_${CONTRA
 const BUSY_MS = 3 * 60 * 60 * 1000; // a pool key is reserved for a room this long (or until the race ends)
 const LOW_GAS = parseEther("0.004");
 const FALLBACK_GAS = parseEther("0.01"); // sent by the human wallet if the faucet is unavailable
+const HUMAN_KEEPS = parseEther("0.012"); // ...only if the human keeps at least this much for its own moves
 const OPERATOR_DAYS = 60;
 const ALREADY_IN_ROOM = keccakId("AlreadyInAnotherRoom()").slice(0, 10);
 
@@ -64,7 +65,16 @@ function releaseKey(key: string, burn = false) {
 export const roomBotKeys = (roomId: number) => read<string[]>(roomKey(roomId), []);
 
 /** Addresses of the bots this browser drives in a room (to label them "AI"). */
-export const roomBotAddresses = (roomId: number) => roomBotKeys(roomId).map((k) => new Wallet(k).address.toLowerCase());
+const addrCache = new Map<string, string>(); // key -> address (deriving an address from a key is not free)
+const addressOf = (key: string) => {
+  let a = addrCache.get(key);
+  if (!a) {
+    a = new Wallet(key).address.toLowerCase();
+    addrCache.set(key, a);
+  }
+  return a;
+};
+export const roomBotAddresses = (roomId: number) => roomBotKeys(roomId).map(addressOf);
 
 function register(roomId: number, key: string) {
   write(roomKey(roomId), [...new Set([...roomBotKeys(roomId), key])]);
@@ -118,7 +128,9 @@ async function fundBot(bot: Bot, human: Signer | null) {
   } catch (e) {
     console.warn("Faucet unavailable for the bot, using your session wallet instead:", e);
   }
-  if (!human) throw new Error("No gas for the AI player (faucet unavailable).");
+  // Fallback: lend gas from your own session wallet, but only if it keeps enough to play itself.
+  const mine = human ? await readProvider.getBalance(await human.getAddress()) : 0n;
+  if (!human || mine < HUMAN_KEEPS + FALLBACK_GAS) throw new Error("No gas available for the AI player (faucet unavailable). Retry in a minute.");
   await (await human.sendTransaction({ to: bot.wallet.address, value: FALLBACK_GAS })).wait();
 }
 
@@ -164,9 +176,11 @@ export async function addBotsAndStart(roomId: number, count: number, human: Sign
 }
 
 // ---------------------------------------------------------------- brain
-// spent = GOLD bid in events, toll = GOLD paid to the storm, target = secret goal for the bids (40-50)
-type BotState = { events: string[]; spent: number; toll: number; target?: number };
-export const loadState = (roomId: number, addr: string) => read<BotState>(stateKey(roomId, addr), { events: [], spent: 0, toll: 0 });
+// spent / toll: GOLD this bot put in bids / storm tolls (fallback when its balance cannot be decrypted)
+// mood: its personality for this race (0.75 = cautious, 1.3 = bold), drawn once
+type BotState = { events: string[]; spent: number; toll: number; mood?: number };
+export const loadState = (roomId: number, addr: string) =>
+  read<BotState>(stateKey(roomId, addr), { events: [], spent: 0, toll: 0 });
 export const saveState = (roomId: number, addr: string, s: BotState) => write(stateKey(roomId, addr), s);
 
 /** Secure random integer in [min, max] (bot decisions don't need onchain randomness: they are just a player's choices). */
@@ -175,50 +189,73 @@ export function randInt(min: number, max: number): number {
   crypto.getRandomValues(a);
   return min + (a[0] % (max - min + 1));
 }
+const rand = (min: number, max: number) => min + (randInt(0, 1_000_000) / 1_000_000) * (max - min);
+
+export const botMood = (s: BotState) => s.mood ?? rand(0.75, 1.3);
 
 const START_GOLD = 50;
 const STORM_COST = 15;
 const TRACK = 1000;
-const AVG_SPEED = 92; // meters per turn, rough average of the 4 boats
-const TURNS_PER_EVENT = 3;
+const FIREWALL = 1;
+
+/** What a bot knows when it decides: all public, except its own GOLD balance (decrypted for itself only). */
+export type Situation = {
+  seat: number;
+  gold: number;
+  positions: number[];
+  arrived: boolean[];
+  boat: number;
+  mood: number;
+};
+
+function standing(x: Situation) {
+  const me = x.positions[x.seat];
+  const others = x.positions.filter((_, i) => i !== x.seat);
+  const leader = Math.max(...x.positions);
+  const racing = x.positions.filter((_, i) => !x.arrived[i]);
+  return {
+    isLast: !x.arrived[x.seat] && me <= Math.min(...racing),
+    isLeader: me >= leader,
+    lead: me - Math.max(...others), // > 0: ahead of everybody by that much
+    behind: leader - me,
+    progress: Math.min(1, leader / TRACK), // GOLD is worth nothing once the race is over: spend more near the end
+  };
+}
 
 /**
- * Each bot draws its own secret spending goal: 40 to 50 GOLD in bids over the whole race.
- * Bids are 1 to 50 GOLD and spread over the events that are still expected, so they are hard to predict.
+ * Bid for an event, as a share of the GOLD the bot still has, shaped by its place in the race:
+ * - Cyber-Pirates (lowest bid goes back): the last boat protects itself, a comfortable leader saves GOLD,
+ *   the Firewall (pirates hurt it less) and boats already arrived bid little.
+ * - Hackathon (highest +80 m, middle takes the highest bid, lowest -20 m): a boat far behind goes for the top,
+ *   the leader aims for the middle.
  */
-export function botTarget(s: BotState): number {
-  return s.target ?? randInt(40, 50);
-}
-
-/** Events still expected (this one included), estimated from the leading boat. */
-export function eventsLeft(leaderPos: number): number {
-  const turns = Math.max(0, TRACK - leaderPos) / AVG_SPEED;
-  return Math.max(1, Math.ceil(turns / TURNS_PER_EVENT));
-}
-
-/** Bid for a pirates / hackathon event. */
-export function botBid(s: BotState, leaderPos: number): number {
-  const target = botTarget(s);
-  const left = eventsLeft(leaderPos);
-  const remaining = target - s.spent;
-  const canAfford = START_GOLD - s.spent - s.toll;
-  if (canAfford <= 0) return 0;
-  let v: number;
-  if (remaining <= 0) v = 1; // goal reached: minimum bid
-  else if (left <= 1) v = remaining; // probably the last event: reach the goal
-  else if (left === 2) v = randInt(Math.max(1, Math.round(remaining * 0.6)), remaining); // the next one may be a storm
-  else {
-    // about a third of the events are storms (no bid): spread the rest over slightly fewer events, with noise
-    const share = remaining / Math.max(1, left - 0.7);
-    v = randInt(Math.max(1, Math.round(share * 0.5)), Math.max(1, Math.min(50, Math.round(share * 1.5))));
+export function botBid(kind: "pirates" | "hackathon", x: Situation): number {
+  if (x.gold <= 0) return 0;
+  const st = standing(x);
+  let f: number;
+  if (x.arrived[x.seat]) f = rand(0.02, 0.1);
+  else if (kind === "pirates") {
+    f = st.isLast ? 0.38 : st.isLeader ? (st.lead > 150 ? 0.12 : 0.22) : 0.28;
+    if (x.boat === FIREWALL) f *= 0.6;
+  } else {
+    f = st.behind > 120 ? 0.45 : st.isLeader ? rand(0.12, 0.28) : 0.3;
   }
-  return Math.max(1, Math.min(v, 50, canAfford));
+  f += st.progress > 0.7 ? 0.15 : 0;
+  f *= x.mood * rand(0.7, 1.3);
+  return Math.max(1, Math.min(50, x.gold, Math.round(x.gold * f)));
 }
 
-/** Storm: pays the toll (60 %) only when it still leaves enough GOLD for the spending goal. */
-export function botPaysStorm(s: BotState): boolean {
-  const target = botTarget(s);
-  const left = START_GOLD - s.spent - s.toll - STORM_COST;
-  if (left < Math.max(0, target - s.spent)) return false;
-  return randInt(1, 100) <= 60;
+/** Storm: pay the toll to stay, or go back. Never pays when it has arrived (the storm cannot touch it). */
+export function botPaysStorm(x: Situation): boolean {
+  if (x.arrived[x.seat] || x.gold < STORM_COST) return false;
+  const st = standing(x);
+  let p = 0.55;
+  if (!st.isLeader || st.lead < 100) p += 0.2; // close race: every meter counts
+  if (x.gold - STORM_COST < 15 && st.progress < 0.6) p -= 0.35; // keep GOLD for the pirates
+  if (st.progress > 0.75) p += 0.15;
+  p *= Math.min(1.15, x.mood);
+  return rand(0, 1) < p;
 }
+
+/** Fallback when the balance cannot be decrypted: what it started with minus what it spent. */
+export const estimateGold = (s: BotState) => Math.max(0, START_GOLD - s.spent - s.toll);

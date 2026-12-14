@@ -1,3 +1,4 @@
+import { memo } from "react";
 import type { RoomData } from "../types";
 import { BOATS, COLUMNS, SEATS, TRACK_LENGTH } from "../boats";
 import { BoatIcon, Medal, SeatGlyph } from "../icons";
@@ -6,7 +7,7 @@ import OceanLines from "./OceanLines";
 import { roomBotAddresses } from "../bots";
 
 /** One column per 40 m, the boats race inside it. Restyle in index.css (.board, .col, .boat). */
-export default function RaceBoard({ room, me }: { room: RoomData; me: string }) {
+function RaceBoard({ room, me }: { room: RoomData; me: string }) {
   const revealed = room.phase >= 3; // boats are secret until everybody has chosen
   const lockText = (seat: number) => ((room.pickMask & (1 << seat)) !== 0 ? "Boat locked in" : "Choosing a boat…");
   const rank = (seat: number) => room.finishOrder.slice(0, room.arrivedCount).indexOf(seat);
@@ -80,3 +81,6 @@ export default function RaceBoard({ room, me }: { room: RoomData; me: string }) 
     </div>
   );
 }
+
+// Re-rendered only when the room (or the replayed view) changes, not on every clock tick.
+export default memo(RaceBoard);

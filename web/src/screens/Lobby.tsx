@@ -43,6 +43,7 @@ export default function Lobby({ contract, token, me, onOpen }: Props) {
     },
     5000,
     [contract],
+    { background: false },
   );
 
   const { data: stats } = usePoll(
@@ -52,6 +53,7 @@ export default function Lobby({ contract, token, me, onOpen }: Props) {
     },
     8000,
     [me],
+    { background: false },
   );
 
   // Finished rooms disappear. Only open rooms and your own unfinished games are listed.

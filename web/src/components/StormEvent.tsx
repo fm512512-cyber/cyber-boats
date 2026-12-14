@@ -5,12 +5,12 @@ import { readContract } from "../chain";
 import { STORM_COST, STORM_DAMAGE } from "../events";
 import { publicDecrypt } from "../fhe";
 import type { RoomData } from "../types";
-import { errMsg, same, SEAT_COLORS } from "../utils";
+import { errMsg, same, withRetry, SEAT_COLORS } from "../utils";
 import { SeatGlyph } from "../icons";
 
 type Props = { contract: Contract; me: string; room: RoomData; gold: number | null; now: number };
 
-/** Storm: go back 2 tiles, or pay 150 gold (encrypted balance) to stay. */
+/** Storm: go back, or pay the toll in GOLD (encrypted balance) to stay. */
 export default function StormEvent({ contract, me, room, gold, now }: Props) {
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -18,7 +18,9 @@ export default function StormEvent({ contract, me, room, gold, now }: Props) {
   const since = useRef<number | null>(null);
 
   const mySeat = room.players.findIndex((p) => same(p, me));
-  const iChose = mySeat >= 0 && (room.bidMask & (1 << mySeat)) !== 0;
+  const roundKey = `${room.id}:${room.turn}`;
+  const [sent, setSent] = useState<string | null>(null);
+  const iChose = mySeat >= 0 && ((room.bidMask & (1 << mySeat)) !== 0 || sent === roundKey);
   const left = Math.max(0, room.deadline - now);
 
   async function choose(pay: boolean) {
@@ -26,7 +28,10 @@ export default function StormEvent({ contract, me, room, gold, now }: Props) {
     let iClosedTheRound = false;
     setBusy(pay ? "Paying the toll (encrypted)…" : "Sending your choice…");
     try {
-      await (await contract.stormChoose(room.id, pay)).wait();
+      await withRetry(async () => {
+        await (await contract.stormChoose(room.id, pay)).wait();
+      }, ["AlreadyChose"]);
+      setSent(roundKey);
       // The last choice closes the round in the same transaction: its sender reveals the result right away.
       iClosedTheRound = Number((await contract.getRoom(room.id)).phase) === 9;
     } catch (e) {

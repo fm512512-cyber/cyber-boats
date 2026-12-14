@@ -18,8 +18,9 @@ export default function GoldBar({ token, me, onGold }: Props) {
   // The encrypted balance "handle" changes every time your balance changes.
   const { data: handle } = usePoll(
     async () => String(await readToken.confidentialBalanceOf(me)),
-    5000,
+    6000,
     [me],
+    { background: false },
   );
   const stale = value !== null && handle !== null && seen !== handle;
   const empty = handle !== null && /^0x0+$/.test(handle);

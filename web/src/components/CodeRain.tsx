@@ -27,7 +27,7 @@ export default function CodeRain() {
 
     const tick = (t: number) => {
       raf = requestAnimationFrame(tick);
-      if (t - last < 60) return;
+      if (t - last < 90 || document.visibilityState === "hidden") return;
       last = t;
       ctx.fillStyle = "rgba(2, 8, 9, 0.14)";
       ctx.fillRect(0, 0, w, h);

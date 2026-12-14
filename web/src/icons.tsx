@@ -177,11 +177,30 @@ export function Medal({ n, size = 22 }: { n: number; size?: number }) {
   );
 }
 
+/** Classic gold coin: gradient disc, raised rim, a few reeded edge marks and a shine. */
 export function Coin({ size = 18 }: { size?: number }) {
+  const ticks = Array.from({ length: 16 }, (_, i) => (i * 360) / 16);
   return (
-    <svg viewBox="0 0 24 24" width={size} height={size} className="neon-svg" style={{ color: "#ffc447" }} aria-hidden="true">
-      <circle cx="12" cy="12" r="9" {...stroke} {...soft} />
-      <path d="M15 9 H11 A2 2 0 0 0 11 13 H13 A2 2 0 0 1 13 17 H9 M12 7 V9 M12 17 V19" {...stroke} strokeWidth={1.5} />
+    <svg viewBox="0 0 24 24" width={size} height={size} aria-hidden="true" style={{ filter: "drop-shadow(0 0 3px rgba(255,196,71,0.7))" }}>
+      <defs>
+        <radialGradient id="coin-face" cx="38%" cy="32%" r="75%">
+          <stop offset="0" stopColor="#fff4c2" />
+          <stop offset="0.45" stopColor="#ffc447" />
+          <stop offset="1" stopColor="#b8650f" />
+        </radialGradient>
+        <linearGradient id="coin-rim" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#ffe08a" />
+          <stop offset="1" stopColor="#9a5208" />
+        </linearGradient>
+      </defs>
+      <circle cx="12" cy="12" r="10.5" fill="url(#coin-rim)" />
+      {ticks.map((d) => (
+        <rect key={d} x="11.6" y="1.6" width="0.8" height="1.6" fill="#8a4a07" opacity="0.55" transform={`rotate(${d} 12 12)`} />
+      ))}
+      <circle cx="12" cy="12" r="8.2" fill="url(#coin-face)" stroke="#a85c0b" strokeWidth="0.7" />
+      <circle cx="12" cy="12" r="6.3" fill="none" stroke="#c97a14" strokeWidth="0.6" opacity="0.8" />
+      <path d="M12 8.2 L13.1 10.6 L15.7 10.9 L13.8 12.7 L14.3 15.3 L12 14 L9.7 15.3 L10.2 12.7 L8.3 10.9 L10.9 10.6 Z" fill="#d68a1a" opacity="0.9" />
+      <ellipse cx="9.2" cy="8.4" rx="2.6" ry="1.3" fill="#fffbe6" opacity="0.55" transform="rotate(-35 9.2 8.4)" />
     </svg>
   );
 }

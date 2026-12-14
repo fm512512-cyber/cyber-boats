@@ -3,7 +3,7 @@ import type { Contract } from "ethers";
 import GoldBar from "../components/GoldBar";
 import { readContract } from "../chain";
 import { preloadFhe } from "../fhe";
-import { parseRoom } from "../types";
+import { notOlder, parseRoom } from "../types";
 import { usePoll } from "../usePoll";
 import { useBots } from "../useBots";
 import { same } from "../utils";
@@ -24,6 +24,7 @@ export default function Room({ contract, token, me, roomId, onBack }: Props) {
     async () => parseRoom(roomId, await readContract.getRoom(roomId)),
     3000,
     [roomId],
+    { accept: notOlder },
   );
   useBots(room); // plays for the AI players this browser added to the room
 

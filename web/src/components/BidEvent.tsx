@@ -5,7 +5,7 @@ import { HACK_BOOST, HACK_PENALTY } from "../events";
 import { readContract } from "../chain";
 import { encryptBid, publicDecrypt } from "../fhe";
 import type { RoomData } from "../types";
-import { errMsg, same, SEAT_COLORS } from "../utils";
+import { errMsg, same, withRetry, SEAT_COLORS } from "../utils";
 import { SeatGlyph } from "../icons";
 
 type Kind = "pirates" | "hackathon";
@@ -32,7 +32,10 @@ export default function BidEvent({ kind, contract, me, room, gold, now }: Props)
   const since = useRef<number | null>(null); // when the reveal phase was first seen
 
   const mySeat = room.players.findIndex((p) => same(p, me));
-  const iBid = mySeat >= 0 && (room.bidMask & (1 << mySeat)) !== 0;
+  // "sent" survives a stale refresh of the room: once our bid is confirmed, the form never comes back for this event
+  const roundKey = `${room.id}:${cfg.bid}:${room.turn}`;
+  const [sent, setSent] = useState<string | null>(null);
+  const iBid = mySeat >= 0 && ((room.bidMask & (1 << mySeat)) !== 0 || sent === roundKey);
   const left = Math.max(0, room.deadline - now);
   const expired = room.deadline > 0 && now > room.deadline;
   const revealing = room.phase === cfg.reveal;
@@ -81,9 +84,13 @@ export default function BidEvent({ kind, contract, me, room, gold, now }: Props)
     let iClosedTheRound = false;
     setBusy("Encrypting your bid in the browser…");
     try {
-      const { handle, proof } = await encryptBid(me, shownBid);
-      setBusy("Sending your encrypted bid (≈ 15 s)…");
-      await (await contract.placeBid(room.id, handle, proof)).wait();
+      await withRetry(async () => {
+        setBusy("Encrypting your bid in the browser…");
+        const { handle, proof } = await encryptBid(me, shownBid);
+        setBusy("Sending your encrypted bid (≈ 15 s)…");
+        await (await contract.placeBid(room.id, handle, proof)).wait();
+      }, ["AlreadyBid"]);
+      setSent(roundKey);
       // The last bid closes the round in the same transaction: its sender reveals the result right away.
       iClosedTheRound = Number((await contract.getRoom(room.id)).phase) === cfg.reveal;
     } catch (e) {

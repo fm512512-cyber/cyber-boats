@@ -1,3 +1,4 @@
+import { memo } from "react";
 import type { RoomData } from "../types";
 
 type Status = "done" | "active" | "todo";
@@ -7,7 +8,7 @@ const EVENT_PHASES = [4, 5, 7, 8, 9, 10, 11]; // pirates, roulette, storm, hacka
  * 1) Choose boats / augmentations   2) Turn, Turn, Turn   3) Random event   4) Finish
  * After every event the game goes back to the 3 turns of step 2.
  */
-export default function Timeline({ room, shownTurn, animating }: { room: RoomData; shownTurn: number; animating: boolean }) {
+function Timeline({ room, shownTurn, animating }: { room: RoomData; shownTurn: number; animating: boolean }) {
   const finished = room.phase === 6 && !animating;
   const eventActive = !animating && EVENT_PHASES.includes(room.phase);
   const racing = room.phase >= 3;
@@ -38,3 +39,5 @@ export default function Timeline({ room, shownTurn, animating }: { room: RoomDat
     </div>
   );
 }
+
+export default memo(Timeline);

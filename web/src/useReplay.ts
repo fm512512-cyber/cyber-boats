@@ -40,11 +40,18 @@ export function useReplay(room: RoomData): { view: RoomData; animating: boolean 
         } catch (e) {
           console.warn("Could not read the turn events, showing the final positions", e);
         }
-        if (steps.length === 0) {
-          setShown({ position: room.position, turn: room.turn });
-          running.current = false;
-          setAnimating(false);
-          return;
+        if (steps.length < room.turn - p.turn) {
+          // Logs unavailable (RPC limit): approximate the missing turns instead of jumping to the end.
+          const n = room.turn - p.turn;
+          steps = Array.from({ length: n }, (_, k) => {
+            const known = steps.find((s) => s.turn === p.turn + k + 1);
+            if (known) return known;
+            const f = (k + 1) / n;
+            return {
+              turn: p.turn + k + 1,
+              position: p.position.map((x, i) => Math.round(x + (room.position[i] - x) * f)),
+            };
+          });
         }
         steps.forEach((s, i) => {
           timers.current.push(window.setTimeout(() => setShown(s), FIRST_DELAY_MS + i * STEP_MS));
